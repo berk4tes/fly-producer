@@ -23,8 +23,9 @@ function restoreSelectors(mappings){for(let i=0;i<mappings.length;i++){const m=m
 action('connect',async()=>{message('Waiting for AbletonOSC…');const r=await post('connect');inventory=r.tracks;renderSelectors();restoreSelectors(r.mappings);message(`Connected. ${inventory.length} tracks found. ${r.mappings.length?'Saved mappings restored.':'Select up to three controls, then Apply mappings.'}`);});
 action('phrase',async()=>{const r=await post('phrase');message(`Created ${r.notes} fixed notes in the first clip slot. These notes are human-authored. Play the phrase, then enable circuit control.`);});
 action('play-phrase',async()=>{await post('play-phrase');message('Test phrase launched in Live. Stop audio with the square Stop button in Live.');});
-action('neural-loop',async()=>{const r=await post('neural-loop');$('composition-summary').textContent=`Ready: ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · Live scene ${r.scene+1} · seed ${r.seed}`;message('Neural loop created. Press Run neural take to play it with synchronized neural automation.');});
-action('run-neural',async()=>{const r=await post('run-neural');message(`Neural take ${r.takeId} is running for ${r.durationSeconds.toFixed(1)} seconds. It will stop automatically.`);});
+const summary=r=>`Ready: ${r.condition} · ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · ${r.onsets} onsets · Live scene ${r.scene+1} · seed ${r.seed}`;
+action('neural-loop',async()=>{const r=await post('neural-loop',{condition:$('condition').value});$('composition-summary').textContent=summary(r);message('Neural loop created. Press Run neural take to play the clip and its precomputed automation together.');});
+action('run-neural',async()=>{const r=await post('run-neural');message(`Neural take ${r.takeId} is playing the stored ${r.condition} timeline for ${r.durationSeconds.toFixed(1)} seconds. It will stop automatically.`);});
 action('neural-stop',async()=>{await post('stop');message('Neural take stopped. The clip and automation output are off.');});
 action('save',async()=>{
   const mappings=[];let foundGap=false;
@@ -37,7 +38,7 @@ action('disarm',async()=>{await post('disarm');message('Live output disabled.');
 action('start',async()=>{const r=await post('start',{condition:$('condition').value});message(`Recording telemetry: ${r.takeId}. ${state?.liveEnabled?'Live output enabled.':'Live output is disabled; this is a model-only run.'}`);});
 action('stop',async()=>{await post('stop');message('Stopped. Telemetry saved. Live output disabled.');});
 action('reset',async()=>{await post('reset');message('Reset to seed 1337.');});
-action('pulse',()=>post('pulse'));action('marker',async()=>{const r=await post('marker');message(r.marked?'Marker saved in the take.':'Start a take before adding a marker.');});
+action('marker',async()=>{const r=await post('marker');message(r.marked?'Marker saved in the take.':'Start a take before adding a marker.');});
 for(const id of ['drive','turn'])$(id).onchange=async()=>{try{const value={drive:Number($('drive').value),turn:Number($('turn').value)};await post('stimulus',value);}catch(e){message(e.message);}};
 const info=await (await fetch('/api/info')).json();
 $('drive').value=info.status.state.drive;$('turn').value=info.status.state.turn;$('condition').value=info.status.condition;
@@ -61,7 +62,7 @@ stream.onmessage=event=>{
   $('take').textContent=state.takeId||'No take recording';$('lag').textContent=state.lagMs>100?`Model is ${Math.round(state.lagMs)} ms behind wall time.`:'';
   info.model.voices.forEach((v,i)=>{$('label-'+v).textContent=state.state.activity[i].toFixed(2);$('bar-'+v).style.width=state.state.activity[i]*100+'%';});
   state.mappings.forEach((m,i)=>{const actual=state.readbacks[[m.track,m.device,m.parameter].join(':')];const raw=state.features?.raw?.[m.feature];$('value-'+i).textContent=`${featureLabels[m.feature]??m.feature}: ${raw===undefined?'—':Number(raw).toFixed(3)} → normalized ${state.controls[i].toFixed(3)} → Live ${actual===undefined?'—':Number(actual).toFixed(4)}`;});
-  if(state.neuralClip)$('composition-summary').textContent=`Ready: ${state.neuralClip.bars} bars · ${state.neuralClip.durationSeconds.toFixed(1)} s · ${state.neuralClip.notes} notes · Live scene ${state.neuralClip.scene+1} · seed ${state.neuralClip.seed}`;
+  if(state.neuralClip)$('composition-summary').textContent=(state.playback?'Playing: ':'')+summary(state.neuralClip);
   $('condition').disabled=state.running;
   if(state.running)$('condition').value=state.condition;
   for(const id of ['drive','turn'])if(document.activeElement!==$(id))$(id).value=state.state[id];

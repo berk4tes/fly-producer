@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {Worker} from 'node:worker_threads';
 import {fileURLToPath} from 'node:url';
+import {performance} from 'node:perf_hooks';
 import {AbletonOSC} from './osc.js';
-import {modelInfo,geometry,createBrain} from './model.js';
+import {modelInfo,geometry,createBrain,CONDITIONS} from './model.js';
 import {parameterValue,validIndex} from './mapping.js';
 import {TakeLog} from './telemetry.js';
 import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
-import {generateNeuralComposition} from './composition.js';
+import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes} from './composition.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const configFile=path.join(root,'config','local.json');
@@ -21,8 +22,8 @@ let latest={state:createBrain().snapshot(),running:false,lagMs:0},condition='cir
 let worker=new Worker(new URL('./worker.js',import.meta.url));
 const readbacks=new Map(),originals=new Map();
 const readout=new AdaptiveReadout(),lastSent=new Map();
-let featureState={raw:{},normalized:{},bounds:{}},neuralClip=null,activeClip=null,runTimer=null,lastTargetValidation=0;
-const status=()=>({...latest,controls,condition,features:featureState,connected,liveEnabled,mappings,readbacks:Object.fromEntries(readbacks),takeId:take?.id??null,neuralClip,error:lastError});
+let featureState={raw:{},normalized:{},bounds:{}},neuralClip=null,neuralTimeline=null,activeClip=null,playback=null,randomControls=null,lastSimTime=0,lastTargetValidation=0;
+const status=()=>({...latest,controls,condition,conditions:CONDITIONS,features:featureState,connected,liveEnabled,mappings,readbacks:Object.fromEntries(readbacks),takeId:take?.id??null,neuralClip,playback:!!playback,error:lastError});
 function broadcast(){const payload='data: '+JSON.stringify(status())+'\n\n';for(const client of clients){if(client.writableLength>512000){client.destroy();clients.delete(client);}else client.write(payload);}}
 function disarm(reason=''){
   liveEnabled=false;
@@ -31,7 +32,7 @@ function disarm(reason=''){
   take?.write('live-output-disabled',{reason});
 }
 function stop(){
-  if(runTimer)clearTimeout(runTimer);runTimer=null;
+  if(playback)clearInterval(playback.timer);playback=null;randomControls=null;
   if(activeClip&&oscReady)osc.send('/live/clip/stop',[activeClip.track,activeClip.scene]);activeClip=null;
   worker.postMessage({type:'stop'});latest.running=false;disarm();take?.close();take=null;broadcast();
 }
@@ -41,11 +42,16 @@ osc.on('message',m=>{
 });
 osc.on('connectionError',error=>{connected=false;disarm(error.message);});
 worker.on('error',error=>{lastError='Simulation stopped: '+error.message;stop();});
-worker.on('message',message=>{
+// One frame of state reaches Live, the take log and the panel through this path, whether it comes from
+// the live worker (manual/experiment mode) or from a precomputed Neural Free Run timeline (playback).
+function ingest(message,precomputed=null){
   latest=message;
-  if(message.running)featureState=readout.update(message.state);
+  if(precomputed)featureState=precomputed;
+  else if(message.running)featureState=readout.update(message.state);
   const sources=mappings.length?mappings.map(m=>m.feature):DEFAULT_FEATURES;
-  controls=condition==='fixed'?[.5,.5,.5]:sources.map(name=>featureState.normalized[name]??.5);
+  let source=featureState.normalized;
+  if(!precomputed&&condition==='random'&&randomControls&&message.running){const dt=Math.max(0,message.state.time-lastSimTime);lastSimTime=message.state.time;if(dt>0)randomControls.step(dt);source=randomControls.values;}
+  controls=condition==='fixed'?[.5,.5,.5]:sources.map(name=>source[name]??.5);
   if(liveEnabled&&message.running){
     if(Date.now()-osc.lastReply>4000){connected=false;disarm('Ableton connection lost; output stopped.');}
     else for(let i=0;i<mappings.length;i++){
@@ -56,9 +62,20 @@ worker.on('message',message=>{
       take?.write('parameter-command',{simMs:message.state.time*1000,target:[m.track,m.device,m.parameter],feature:m.feature,raw:featureState.raw[m.feature],normalized:controls[i],mapped:value});
     }
   }
-  if(message.running)take?.write('activity',{simMs:message.state.time*1000,activity:message.state.activity,nodes:message.state.nodes,spikes:message.state.spikes,features:featureState.raw,normalizedFeatures:featureState.normalized,controls,lagMs:message.lagMs});
+  if(message.running)take?.write('activity',{simMs:message.state.time*1000,activity:message.state.activity,nodes:message.state.nodes,spikes:message.state.spikes,features:featureState.raw,normalizedFeatures:featureState.normalized,controls,lagMs:message.lagMs,precomputed:!!precomputed});
   broadcast();
-});
+}
+worker.on('message',message=>{if(!playback)ingest(message);});
+// Timeline playback: frame index follows the wall clock from the moment the clip was fired.
+function advancePlayback(){
+  if(!playback)return;
+  const index=Math.floor((performance.now()-playback.startedAt)/neuralTimeline.frameMs);
+  if(index>=neuralTimeline.frames.length){stop();return;}
+  if(index===playback.index)return;
+  playback.index=index;const frame=neuralTimeline.frames[index];
+  const state={...latest.state,time:frame.time,spikes:frame.spikes,activity:frame.activity,nodes:decodeNodes(frame.nodes,modelInfo.neurons),drive:neuralClip.drive,turn:neuralClip.turn};
+  ingest({state,running:true,lagMs:0},{raw:frame.raw,normalized:frame.normalized,bounds:{}});
+}
 let heartbeatBusy=false;
 const heartbeat=setInterval(async()=>{
   if(!connected||!oscReady||heartbeatBusy)return;
@@ -92,36 +109,52 @@ async function setMappings(specs){
   }
   mappings=result;fs.mkdirSync(path.dirname(configFile),{recursive:true});fs.writeFileSync(configFile,JSON.stringify({mappings},null,2));return {mappings};
 }
-async function prepareNeuralLoop(){
+function checkCondition(value){const selected=value??'circuit';if(!CONDITIONS.includes(selected))throw new Error('Unsupported condition.');return selected;}
+async function prepareNeuralLoop({condition:requested,seed}={}){
   if(!connected||!mappings.length||latest.running||liveEnabled)throw new Error('Connect, apply mappings and keep output disabled before generating.');
+  const selected=checkCondition(requested);
+  if(seed!==undefined&&!Number.isInteger(seed))throw new Error('Seed must be an integer.');
   const track=mappings[0].track;let scene=-1;
   for(let candidate=1;candidate<8;candidate++){const ids=[track,candidate];if(!(await osc.query('/live/clip_slot/get/has_clip',ids,ids))[2]){scene=candidate;break;}}
   if(scene<0)throw new Error('Clip slots 2–8 are occupied. Clear one in Live before generating.');
   const tempo=Number((await osc.query('/live/song/get/tempo'))[0]);
   const numerator=Number((await osc.query('/live/song/get/signature_numerator'))[0]);
-  const composition=generateNeuralComposition({drive:latest.state.drive,turn:latest.state.turn,tempo,numerator});
+  // One offline pass: notes, automation curve and panel activity all come from this timeline.
+  const composition=generateNeuralComposition({seed:seed??1337,condition:selected,drive:latest.state.drive,turn:latest.state.turn,tempo,numerator});
   const ids=[track,scene];osc.send('/live/clip_slot/create_clip',[...ids,composition.lengthBeats]);
   await osc.query('/live/clip_slot/get/has_clip',ids,ids);
   for(let i=0;i<composition.notes.length;i+=32){const chunk=composition.notes.slice(i,i+32);osc.send('/live/clip/add/notes',[...ids,...chunk.flatMap(n=>[n.pitch,n.start,n.duration,n.velocity,n.mute])]);}
-  osc.send('/live/clip/set/name',[...ids,`${neuralName} | seed ${composition.seed}`]);
+  osc.send('/live/clip/set/name',[...ids,`${neuralName} | ${composition.condition} | seed ${composition.seed}`]);
   const saved=await osc.query('/live/clip/get/notes',ids,ids);
-  neuralClip={track,scene,seed:composition.seed,tempo:composition.tempo,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:(saved.length-2)/5,drive:composition.drive,turn:composition.turn,chords:composition.barsTrace.map(b=>({bar:b.bar,degree:b.degree,inversion:b.inversion}))};
-  fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,'takes',`neural-composition-${Date.now()}.json`),JSON.stringify({...neuralClip,method:composition.method,barsTrace:composition.barsTrace,notes:composition.notes},null,2));
+  const file=path.join('takes',`neural-composition-${Date.now()}.json`);
+  neuralClip={track,scene,seed:composition.seed,condition:composition.condition,tempo:composition.tempo,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:(saved.length-2)/5,drive:composition.drive,turn:composition.turn,onsets:composition.onsets.length,statistics:composition.statistics,chords:composition.barsTrace.map(b=>({bar:b.bar,degree:b.degree,inversion:b.inversion,register:b.register})),file};
+  neuralTimeline=composition.timeline;
+  fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,file),JSON.stringify({...neuralClip,method:composition.method,barsTrace:composition.barsTrace,onsets:composition.onsets,notes:composition.notes,timeline:composition.timeline},null,2));
   return neuralClip;
 }
-function beginTake(selectedCondition,mode='manual',extra={}){
+function openTake(selectedCondition,mode,extra){
   if(take||latest.running)throw new Error('Already running.');
-  condition=selectedCondition;readout.reset();lastSent.clear();featureState={raw:{},normalized:{},bounds:{}};
-  take=new TakeLog(path.join(root,'takes'),{model:modelInfo,seed:1337,condition,mode,...extra,mappings,liveEnabled,node:process.version,stimulus:{drive:latest.state.drive,turn:latest.state.turn}});
-  worker.postMessage({type:'reset'});worker.postMessage({type:'stimulus',value:{drive:latest.state.drive,turn:latest.state.turn}});worker.postMessage({type:'start'});latest.running=true;return take.id;
+  condition=selectedCondition;readout.reset();lastSent.clear();featureState={raw:{},normalized:{},bounds:{}};lastSimTime=0;
+  take=new TakeLog(path.join(root,'takes'),{model:modelInfo,seed:extra.seed??1337,condition,mode,...extra,mappings,liveEnabled,node:process.version,stimulus:{drive:latest.state.drive,turn:latest.state.turn}});
+  return take.id;
 }
+// Manual/experiment mode: the live worker simulates in real time.
+function beginTake(selectedCondition,mode='manual',extra={}){
+  const stimulus={drive:latest.state.drive,turn:latest.state.turn};
+  if(selectedCondition==='random'){const statistics=measureControlStatistics(stimulus);randomControls=createRandomControls({seed:1337,statistics});extra={...extra,randomStatistics:statistics.features};}
+  const takeId=openTake(selectedCondition,mode,extra);
+  worker.postMessage({type:'reset',seed:1337,condition:selectedCondition});worker.postMessage({type:'stimulus',value:stimulus});worker.postMessage({type:'start'});latest.running=true;return takeId;
+}
+// Neural Free Run: the worker stays stopped; the stored timeline plays back against wall clock from clip fire.
 async function runNeuralTake(){
-  if(!neuralClip)throw new Error('Generate a neural loop in this session first.');
+  if(!neuralClip||!neuralTimeline)throw new Error('Generate a neural loop in this session first.');
   if(Math.abs(neuralClip.drive-latest.state.drive)>.0001||Math.abs(neuralClip.turn-latest.state.turn)>.0001)throw new Error('Drive or steering changed. Generate a new loop so notes and automation use the same neural run.');
   if(!liveEnabled)await arm();
-  const takeId=beginTake('circuit','neural-free-run',{composition:neuralClip});activeClip={track:neuralClip.track,scene:neuralClip.scene};
+  const takeId=openTake(neuralClip.condition,'neural-free-run',{seed:neuralClip.seed,composition:neuralClip});
+  worker.postMessage({type:'stop'});activeClip={track:neuralClip.track,scene:neuralClip.scene};
   osc.send('/live/clip/fire',[activeClip.track,activeClip.scene]);
-  runTimer=setTimeout(()=>stop(),Math.ceil(neuralClip.durationSeconds*1000)+250);
+  playback={startedAt:performance.now(),index:-1,timer:setInterval(advancePlayback,Math.max(10,Math.floor(neuralTimeline.frameMs/2)))};
+  latest={...latest,running:true};advancePlayback();
   return {takeId,...neuralClip,liveEnabled};
 }
 async function preparePhrase(){
@@ -175,7 +208,7 @@ async function testMapping(index){
 }
 let busy=false;
 const routes={
-  '/api/neural-loop':()=>prepareNeuralLoop(),
+  '/api/neural-loop':b=>prepareNeuralLoop(b),
   '/api/run-neural':()=>runNeuralTake(),
   '/api/phrase':()=>preparePhrase(),
   '/api/play-phrase':()=>playPhrase(),
@@ -184,14 +217,10 @@ const routes={
   '/api/arm':()=>arm(),
   '/api/disarm':()=>{disarm();return {liveEnabled};},
   '/api/test':b=>testMapping(b.index??0),
-  '/api/start':b=>{
-    if(!['circuit','fixed'].includes(b.condition??'circuit'))throw new Error('Unsupported condition.');
-    return {takeId:beginTake(b.condition??'circuit')};
-  },
+  '/api/start':b=>({takeId:beginTake(checkCondition(b.condition))}),
   '/api/stop':()=>{stop();return {running:false};},
-  '/api/reset':()=>{stop();worker.postMessage({type:'reset'});return {reset:true};},
+  '/api/reset':()=>{stop();worker.postMessage({type:'reset',seed:1337,condition:'circuit'});return {reset:true};},
   '/api/stimulus':b=>{if(!Number.isFinite(b.drive)||b.drive<0||b.drive>1||!Number.isFinite(b.turn)||Math.abs(b.turn)>1)throw new Error('Invalid stimulus');worker.postMessage({type:'stimulus',value:b});take?.write('stimulus',b);return b;},
-  '/api/pulse':()=>{worker.postMessage({type:'pulse'});take?.write('engineered-input-pulse');return {sent:true};},
   '/api/marker':()=>{take?.write('marker',{simMs:latest.state.time*1000});return {marked:!!take};}
 };
 const server=http.createServer(async(req,res)=>{
