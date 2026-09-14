@@ -6,10 +6,11 @@
       "parameter": 47,
       "name": "Osc-B Level",
       "deviceName": "Operator",
+      "feature": "energy",
       "min": 0,
       "max": 1,
-      "low": 0.45,
-      "high": 0.85
+      "low": 0.2,
+      "high": 0.9
     },
     {
       "track": 0,
@@ -17,10 +18,11 @@
       "parameter": 170,
       "name": "Filter Freq",
       "deviceName": "Operator",
+      "feature": "lr",
       "min": 0,
       "max": 1,
-      "low": 0.55,
-      "high": 0.9
+      "low": 0.25,
+      "high": 0.85
     },
     {
       "track": 0,
@@ -28,10 +30,11 @@
       "parameter": 171,
       "name": "Filter Res",
       "deviceName": "Operator",
+      "feature": "hindFront",
       "min": 0,
       "max": 1.25,
-      "low": 0.08,
-      "high": 0.32
+      "low": 0.2,
+      "high": 0.6
     }
   ]
 }

@@ -12,5 +12,6 @@
     "sim-test": "node src/cli.js sim-test",
     "live-test": "node src/cli.js live-test",
     "benchmark": "node src/cli.js benchmark"
+    ,"take-stats": "node src/cli.js take-stats"
   }
 }

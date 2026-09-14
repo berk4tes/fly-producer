@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 let state=null,inventory=[],points=[],rotation=.3,tilt=.2,lastError='';
+const featureLabels={LF:'Left front motor activity',LM:'Left middle motor activity',LH:'Left hind motor activity',RF:'Right front motor activity',RM:'Right middle motor activity',RH:'Right hind motor activity',energy:'Whole-circuit energy',lr:'Left ↔ right balance',hindFront:'Hind ↔ front balance',burst:'Spike onset / burst'};
 async function post(route,body={}){const res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await res.json();if(!res.ok)throw new Error(result.error);return result;}
 function message(text){$('message').textContent=text;}
 function action(id,fn){$(id).onclick=async()=>{try{$(id).disabled=true;await fn();}catch(e){message(e.message);}finally{$(id).disabled=false;}};}
@@ -7,7 +8,9 @@ function renderSelectors(){
   const host=$('mappings');host.replaceChildren();
   for(let i=0;i<3;i++){
     const card=document.createElement('div');card.className='mapping-card';
-    const title=document.createElement('h3');title.textContent=`Control ${i+1} · ${['LF','LH','RM'][i]} activity`;card.append(title);
+    const title=document.createElement('h3');title.textContent=`Automation ${i+1}`;card.append(title);
+    const sourceLabel=document.createElement('label');sourceLabel.textContent='Neural source';const source=document.createElement('select');source.id='feature-'+i;
+    for(const [value,label] of Object.entries(featureLabels))source.append(new Option(label,value));source.value=['energy','lr','hindFront'][i];sourceLabel.append(source);card.append(sourceLabel);
     const select=document.createElement('select');select.id='target-'+i;select.append(new Option('Not assigned',''));
     for(const t of inventory)for(const d of t.devices)for(const p of d.parameters)if(!p.quantized&&p.max>p.min)select.append(new Option(`${t.name} / ${d.name} / ${p.name}`,[t.index,d.index,p.index].join(':')));
     card.append(select);
@@ -16,13 +19,16 @@ function renderSelectors(){
     card.append(pair);const read=document.createElement('div');read.className='mapping-value';read.id='value-'+i;read.textContent='No parameter selected';card.append(read);host.append(card);
   }
 }
-function restoreSelectors(mappings){for(let i=0;i<mappings.length;i++){const m=mappings[i];$('target-'+i).value=[m.track,m.device,m.parameter].join(':');$('low-'+i).value=m.low;$('high-'+i).value=m.high;}}
+function restoreSelectors(mappings){for(let i=0;i<mappings.length;i++){const m=mappings[i];$('target-'+i).value=[m.track,m.device,m.parameter].join(':');$('feature-'+i).value=m.feature??['energy','lr','hindFront'][i];$('low-'+i).value=m.low;$('high-'+i).value=m.high;}}
 action('connect',async()=>{message('Waiting for AbletonOSC…');const r=await post('connect');inventory=r.tracks;renderSelectors();restoreSelectors(r.mappings);message(`Connected. ${inventory.length} tracks found. ${r.mappings.length?'Saved mappings restored.':'Select up to three controls, then Apply mappings.'}`);});
 action('phrase',async()=>{const r=await post('phrase');message(`Created ${r.notes} fixed notes in the first clip slot. These notes are human-authored. Play the phrase, then enable circuit control.`);});
 action('play-phrase',async()=>{await post('play-phrase');message('Test phrase launched in Live. Stop audio with the square Stop button in Live.');});
+action('neural-loop',async()=>{const r=await post('neural-loop');$('composition-summary').textContent=`Ready: ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · Live scene ${r.scene+1} · seed ${r.seed}`;message('Neural loop created. Press Run neural take to play it with synchronized neural automation.');});
+action('run-neural',async()=>{const r=await post('run-neural');message(`Neural take ${r.takeId} is running for ${r.durationSeconds.toFixed(1)} seconds. It will stop automatically.`);});
+action('neural-stop',async()=>{await post('stop');message('Neural take stopped. The clip and automation output are off.');});
 action('save',async()=>{
   const mappings=[];let foundGap=false;
-  for(let i=0;i<3;i++){const value=$('target-'+i).value;if(!value){foundGap=true;continue;}if(foundGap)throw new Error('Assign controls from left to right without gaps.');const [track,device,parameter]=value.split(':').map(Number);mappings.push({track,device,parameter,low:Number($('low-'+i).value),high:Number($('high-'+i).value)});}
+  for(let i=0;i<3;i++){const value=$('target-'+i).value;if(!value){foundGap=true;continue;}if(foundGap)throw new Error('Assign automations from left to right without gaps.');const [track,device,parameter]=value.split(':').map(Number);mappings.push({track,device,parameter,feature:$('feature-'+i).value,low:Number($('low-'+i).value),high:Number($('high-'+i).value)});}
   await post('mappings',{mappings});message('Mappings applied. Test the first control while stopped.');
 });
 action('test',async()=>{const r=await post('test');message((r.passed?'PASS':'CHECK')+' — target / actual\n'+r.samples.map(s=>`${s.target.toFixed(5)} / ${s.actual.toFixed(5)}`).join('\n')+'\nOriginal value restored. Report saved locally.');});
@@ -47,11 +53,15 @@ stream.onmessage=event=>{
   state=JSON.parse(event.data);
   if(state.error&&state.error!==lastError)message(state.error);lastError=state.error;
   $('connection').textContent=state.connected?(state.liveEnabled?'LIVE OUTPUT ENABLED':'LIVE CONNECTED / OUTPUT OFF'):'LIVE DISCONNECTED';
+  $('gate-live').classList.toggle('on',state.connected);$('gate-live').querySelector('strong').textContent=state.connected?'Connected':'Disconnected';
+  $('gate-output').classList.toggle('on',state.liveEnabled);$('gate-output').querySelector('strong').textContent=state.liveEnabled?'Enabled':'Off';
+  $('gate-model').classList.toggle('on',state.running);$('gate-model').querySelector('strong').textContent=state.running?'Running':'Stopped';
   $('time').textContent=state.state.time.toFixed(2)+' s';$('spikes').textContent=state.state.spikes.toLocaleString();
   $('drive-value').textContent=state.state.drive.toFixed(2);$('turn-value').textContent=state.state.turn.toFixed(2);
   $('take').textContent=state.takeId||'No take recording';$('lag').textContent=state.lagMs>100?`Model is ${Math.round(state.lagMs)} ms behind wall time.`:'';
   info.model.voices.forEach((v,i)=>{$('label-'+v).textContent=state.state.activity[i].toFixed(2);$('bar-'+v).style.width=state.state.activity[i]*100+'%';});
-  state.mappings.forEach((m,i)=>{const actual=state.readbacks[[m.track,m.device,m.parameter].join(':')];$('value-'+i).textContent=`Activity ${state.controls[i].toFixed(3)} · Live ${actual===undefined?'—':Number(actual).toFixed(4)}`;});
+  state.mappings.forEach((m,i)=>{const actual=state.readbacks[[m.track,m.device,m.parameter].join(':')];const raw=state.features?.raw?.[m.feature];$('value-'+i).textContent=`${featureLabels[m.feature]??m.feature}: ${raw===undefined?'—':Number(raw).toFixed(3)} → normalized ${state.controls[i].toFixed(3)} → Live ${actual===undefined?'—':Number(actual).toFixed(4)}`;});
+  if(state.neuralClip)$('composition-summary').textContent=`Ready: ${state.neuralClip.bars} bars · ${state.neuralClip.durationSeconds.toFixed(1)} s · ${state.neuralClip.notes} notes · Live scene ${state.neuralClip.scene+1} · seed ${state.neuralClip.seed}`;
   $('condition').disabled=state.running;
   if(state.running)$('condition').value=state.condition;
   for(const id of ['drive','turn'])if(document.activeElement!==$(id))$(id).value=state.state[id];

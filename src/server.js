@@ -7,17 +7,22 @@ import {AbletonOSC} from './osc.js';
 import {modelInfo,geometry,createBrain} from './model.js';
 import {parameterValue,validIndex} from './mapping.js';
 import {TakeLog} from './telemetry.js';
+import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
+import {generateNeuralComposition} from './composition.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const configFile=path.join(root,'config','local.json');
 const phraseName='EXP-001 | human-authored test phrase';
+const neuralName='EXP-002 | neural free run';
 const port=Number(process.env.FLY_PORT??4318),host='127.0.0.1';
 const clients=new Set();const osc=new AbletonOSC();
 let oscReady=false,connected=false,liveEnabled=false,lastError='',inventory=[],mappings=[],take=null;
 let latest={state:createBrain().snapshot(),running:false,lagMs:0},condition='circuit',controls=[0,0,0];
 let worker=new Worker(new URL('./worker.js',import.meta.url));
 const readbacks=new Map(),originals=new Map();
-const status=()=>({...latest,controls,condition,connected,liveEnabled,mappings,readbacks:Object.fromEntries(readbacks),takeId:take?.id??null,error:lastError});
+const readout=new AdaptiveReadout(),lastSent=new Map();
+let featureState={raw:{},normalized:{},bounds:{}},neuralClip=null,activeClip=null,runTimer=null,lastTargetValidation=0;
+const status=()=>({...latest,controls,condition,features:featureState,connected,liveEnabled,mappings,readbacks:Object.fromEntries(readbacks),takeId:take?.id??null,neuralClip,error:lastError});
 function broadcast(){const payload='data: '+JSON.stringify(status())+'\n\n';for(const client of clients){if(client.writableLength>512000){client.destroy();clients.delete(client);}else client.write(payload);}}
 function disarm(reason=''){
   liveEnabled=false;
@@ -25,7 +30,11 @@ function disarm(reason=''){
   originals.clear();if(reason)lastError=reason;
   take?.write('live-output-disabled',{reason});
 }
-function stop(){worker.postMessage({type:'stop'});latest.running=false;disarm();take?.close();take=null;broadcast();}
+function stop(){
+  if(runTimer)clearTimeout(runTimer);runTimer=null;
+  if(activeClip&&oscReady)osc.send('/live/clip/stop',[activeClip.track,activeClip.scene]);activeClip=null;
+  worker.postMessage({type:'stop'});latest.running=false;disarm();take?.close();take=null;broadcast();
+}
 osc.on('message',m=>{
   if(m.address==='/live/device/get/parameter/value'&&m.args.length===4){const key=m.args.slice(0,3).join(':');readbacks.set(key,m.args[3]);take?.write('device-readback',{target:key,value:m.args[3]});}
   if(m.address==='/live/error'){disarm(String(m.args[0]));broadcast();}
@@ -34,23 +43,27 @@ osc.on('connectionError',error=>{connected=false;disarm(error.message);});
 worker.on('error',error=>{lastError='Simulation stopped: '+error.message;stop();});
 worker.on('message',message=>{
   latest=message;
-  controls=condition==='fixed'?[.5,.5,.5]:[message.state.activity[0],message.state.activity[2],message.state.activity[4]];
+  if(message.running)featureState=readout.update(message.state);
+  const sources=mappings.length?mappings.map(m=>m.feature):DEFAULT_FEATURES;
+  controls=condition==='fixed'?[.5,.5,.5]:sources.map(name=>featureState.normalized[name]??.5);
   if(liveEnabled&&message.running){
     if(Date.now()-osc.lastReply>4000){connected=false;disarm('Ableton connection lost; output stopped.');}
     else for(let i=0;i<mappings.length;i++){
       const m=mappings[i],value=parameterValue(controls[i],m);
-      osc.send('/live/device/set/parameter/value',[m.track,m.device,m.parameter,value]);
-      take?.write('parameter-command',{simMs:message.state.time*1000,target:[m.track,m.device,m.parameter],sourceVoice:modelInfo.voices[[0,2,4][i]],normalized:controls[i],value});
+      const key=[m.track,m.device,m.parameter].join(':');
+      if(!changedEnough(lastSent.get(key),value,(m.max-m.min)*.003))continue;
+      lastSent.set(key,value);osc.send('/live/device/set/parameter/value',[m.track,m.device,m.parameter,value]);
+      take?.write('parameter-command',{simMs:message.state.time*1000,target:[m.track,m.device,m.parameter],feature:m.feature,raw:featureState.raw[m.feature],normalized:controls[i],mapped:value});
     }
   }
-  if(message.running)take?.write('activity',{simMs:message.state.time*1000,activity:message.state.activity,nodes:message.state.nodes,spikes:message.state.spikes,controls,lagMs:message.lagMs});
+  if(message.running)take?.write('activity',{simMs:message.state.time*1000,activity:message.state.activity,nodes:message.state.nodes,spikes:message.state.spikes,features:featureState.raw,normalizedFeatures:featureState.normalized,controls,lagMs:message.lagMs});
   broadcast();
 });
 let heartbeatBusy=false;
 const heartbeat=setInterval(async()=>{
   if(!connected||!oscReady||heartbeatBusy)return;
   heartbeatBusy=true;
-  try{await osc.query('/live/application/get/version');if(liveEnabled)for(const m of mappings)await validateTarget(m);}
+  try{await osc.query('/live/application/get/version');if(liveEnabled&&Date.now()-lastTargetValidation>5000){for(const m of mappings)await validateTarget(m);lastTargetValidation=Date.now();}}
   catch(e){connected=false;disarm(e.message);broadcast();}
   finally{heartbeatBusy=false;}
 },1500);
@@ -73,10 +86,43 @@ async function setMappings(specs){
     const device=inventory[s.track]?.devices[s.device],p=device?.parameters[s.parameter];
     if(!p||p.quantized||p.max<=p.min)throw new Error('Select an available continuous parameter.');
     const key=[s.track,s.device,s.parameter].join(':');if(seen.has(key))throw new Error('Each control must target a different parameter.');seen.add(key);
-    const mapping={track:s.track,device:s.device,parameter:s.parameter,name:p.name,deviceName:device.name,min:p.min,max:p.max,low:s.low??.15,high:s.high??.75};
+    const feature=s.feature??DEFAULT_FEATURES[result.length];if(!FEATURE_NAMES.includes(feature))throw new Error('Select an available neural feature.');
+    const mapping={track:s.track,device:s.device,parameter:s.parameter,name:p.name,deviceName:device.name,feature,min:p.min,max:p.max,low:s.low??.15,high:s.high??.75};
     parameterValue(.5,mapping);result.push(mapping);
   }
   mappings=result;fs.mkdirSync(path.dirname(configFile),{recursive:true});fs.writeFileSync(configFile,JSON.stringify({mappings},null,2));return {mappings};
+}
+async function prepareNeuralLoop(){
+  if(!connected||!mappings.length||latest.running||liveEnabled)throw new Error('Connect, apply mappings and keep output disabled before generating.');
+  const track=mappings[0].track;let scene=-1;
+  for(let candidate=1;candidate<8;candidate++){const ids=[track,candidate];if(!(await osc.query('/live/clip_slot/get/has_clip',ids,ids))[2]){scene=candidate;break;}}
+  if(scene<0)throw new Error('Clip slots 2–8 are occupied. Clear one in Live before generating.');
+  const tempo=Number((await osc.query('/live/song/get/tempo'))[0]);
+  const numerator=Number((await osc.query('/live/song/get/signature_numerator'))[0]);
+  const composition=generateNeuralComposition({drive:latest.state.drive,turn:latest.state.turn,tempo,numerator});
+  const ids=[track,scene];osc.send('/live/clip_slot/create_clip',[...ids,composition.lengthBeats]);
+  await osc.query('/live/clip_slot/get/has_clip',ids,ids);
+  for(let i=0;i<composition.notes.length;i+=32){const chunk=composition.notes.slice(i,i+32);osc.send('/live/clip/add/notes',[...ids,...chunk.flatMap(n=>[n.pitch,n.start,n.duration,n.velocity,n.mute])]);}
+  osc.send('/live/clip/set/name',[...ids,`${neuralName} | seed ${composition.seed}`]);
+  const saved=await osc.query('/live/clip/get/notes',ids,ids);
+  neuralClip={track,scene,seed:composition.seed,tempo:composition.tempo,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:(saved.length-2)/5,drive:composition.drive,turn:composition.turn,chords:composition.barsTrace.map(b=>({bar:b.bar,degree:b.degree,inversion:b.inversion}))};
+  fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,'takes',`neural-composition-${Date.now()}.json`),JSON.stringify({...neuralClip,method:composition.method,barsTrace:composition.barsTrace,notes:composition.notes},null,2));
+  return neuralClip;
+}
+function beginTake(selectedCondition,mode='manual',extra={}){
+  if(take||latest.running)throw new Error('Already running.');
+  condition=selectedCondition;readout.reset();lastSent.clear();featureState={raw:{},normalized:{},bounds:{}};
+  take=new TakeLog(path.join(root,'takes'),{model:modelInfo,seed:1337,condition,mode,...extra,mappings,liveEnabled,node:process.version,stimulus:{drive:latest.state.drive,turn:latest.state.turn}});
+  worker.postMessage({type:'reset'});worker.postMessage({type:'stimulus',value:{drive:latest.state.drive,turn:latest.state.turn}});worker.postMessage({type:'start'});latest.running=true;return take.id;
+}
+async function runNeuralTake(){
+  if(!neuralClip)throw new Error('Generate a neural loop in this session first.');
+  if(Math.abs(neuralClip.drive-latest.state.drive)>.0001||Math.abs(neuralClip.turn-latest.state.turn)>.0001)throw new Error('Drive or steering changed. Generate a new loop so notes and automation use the same neural run.');
+  if(!liveEnabled)await arm();
+  const takeId=beginTake('circuit','neural-free-run',{composition:neuralClip});activeClip={track:neuralClip.track,scene:neuralClip.scene};
+  osc.send('/live/clip/fire',[activeClip.track,activeClip.scene]);
+  runTimer=setTimeout(()=>stop(),Math.ceil(neuralClip.durationSeconds*1000)+250);
+  return {takeId,...neuralClip,liveEnabled};
 }
 async function preparePhrase(){
   if(!connected||!mappings.length||latest.running||liveEnabled)throw new Error('Connect, apply mappings and stop output first.');
@@ -129,6 +175,8 @@ async function testMapping(index){
 }
 let busy=false;
 const routes={
+  '/api/neural-loop':()=>prepareNeuralLoop(),
+  '/api/run-neural':()=>runNeuralTake(),
   '/api/phrase':()=>preparePhrase(),
   '/api/play-phrase':()=>playPhrase(),
   '/api/connect':()=>connect(),
@@ -137,11 +185,8 @@ const routes={
   '/api/disarm':()=>{disarm();return {liveEnabled};},
   '/api/test':b=>testMapping(b.index??0),
   '/api/start':b=>{
-    if(take||latest.running)throw new Error('Already running.');
     if(!['circuit','fixed'].includes(b.condition??'circuit'))throw new Error('Unsupported condition.');
-    condition=b.condition??'circuit';
-    take=new TakeLog(path.join(root,'takes'),{model:modelInfo,seed:1337,condition,mappings,liveEnabled,node:process.version,stimulus:{drive:latest.state.drive,turn:latest.state.turn}});
-    worker.postMessage({type:'reset'});worker.postMessage({type:'stimulus',value:{drive:latest.state.drive,turn:latest.state.turn}});worker.postMessage({type:'start'});latest.running=true;return {takeId:take.id};
+    return {takeId:beginTake(b.condition??'circuit')};
   },
   '/api/stop':()=>{stop();return {running:false};},
   '/api/reset':()=>{stop();worker.postMessage({type:'reset'});return {reset:true};},
