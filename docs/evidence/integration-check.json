@@ -1,0 +1,114 @@
+{
+  "date": "2026-09-14T06:53:36.043Z",
+  "checks": [
+    "wiki links valid",
+    "saved mappings restore",
+    "occupied clip preserved",
+    "foreign Origin rejected",
+    "all three real Live parameter sweeps passed",
+    "fixed controls independent of model activity",
+    "fresh take resets model time",
+    "output stays disabled without arming"
+  ],
+  "parameterTests": [
+    {
+      "date": "2026-09-14T06:53:31.990Z",
+      "type": "EXP-000",
+      "mapping": {
+        "track": 0,
+        "device": 0,
+        "parameter": 47,
+        "name": "Osc-B Level",
+        "deviceName": "Operator",
+        "min": 0,
+        "max": 1,
+        "low": 0.45,
+        "high": 0.85
+      },
+      "samples": [
+        {
+          "target": 0.53,
+          "actual": 0.5299999713897705,
+          "passed": true
+        },
+        {
+          "target": 0.65,
+          "actual": 0.6499999761581421,
+          "passed": true
+        },
+        {
+          "target": 0.77,
+          "actual": 0.7699999809265137,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "date": "2026-09-14T06:53:33.056Z",
+      "type": "EXP-000",
+      "mapping": {
+        "track": 0,
+        "device": 0,
+        "parameter": 170,
+        "name": "Filter Freq",
+        "deviceName": "Operator",
+        "min": 0,
+        "max": 1,
+        "low": 0.55,
+        "high": 0.9
+      },
+      "samples": [
+        {
+          "target": 0.62,
+          "actual": 0.6200000047683716,
+          "passed": true
+        },
+        {
+          "target": 0.7250000000000001,
+          "actual": 0.7250000238418579,
+          "passed": true
+        },
+        {
+          "target": 0.8300000000000001,
+          "actual": 0.8299999833106995,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "date": "2026-09-14T06:53:34.256Z",
+      "type": "EXP-000",
+      "mapping": {
+        "track": 0,
+        "device": 0,
+        "parameter": 171,
+        "name": "Filter Res",
+        "deviceName": "Operator",
+        "min": 0,
+        "max": 1.25,
+        "low": 0.08,
+        "high": 0.32
+      },
+      "samples": [
+        {
+          "target": 0.16,
+          "actual": 0.1599999964237213,
+          "passed": true
+        },
+        {
+          "target": 0.25,
+          "actual": 0.25,
+          "passed": true
+        },
+        {
+          "target": 0.34,
+          "actual": 0.3400000035762787,
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

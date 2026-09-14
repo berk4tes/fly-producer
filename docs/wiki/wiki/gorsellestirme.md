@@ -1,0 +1,72 @@
+# 3B görüntü ve Neuroglancer
+
+> **14 Eylül 2026 güncellemesi:** Başlangıç uygulandı. İlk yol Windows + aynı JS çekirdeği + AbletonOSC oldu; sanal MIDI sürücüsü gerekmedi. Güncel kurulum ve Fable düzeltmeleri [burada](../../FABLE-REVIEW-2026-09-14.md), test sonuçları [burada](../../SETUP-RESULTS.md). Aşağıdaki 13 Eylül planında MIDI/Python veya henüz kurulum yapılmadığını söyleyen bölümler tarihsel öneridir.
+
+
+[Dizin](index.md) · [Mimari](mimari.md) · [OBS](obs-kayit-plani.md)
+
+3B görüntü projeye uygun ve video açısından yararlı. İlk sürümde canlı etkinliği gösteren hafif bir panel yapıp ayrıntılı anatomiyi açıklayıcı çekimlerde kullanmak önerilir. Neuroglancer müzik bağlantısının zorunlu parçası değildir.
+
+## Üç ayrı görsel türü
+
+| Görsel | Verisi | Ekrandaki doğru ifade |
+|---|---|---|
+| Anatomik model | Gerçek segmentasyon, bölge mesh’i veya nöron iskeleti | Ölçülmüş anatomiden 3B model |
+| Aktivite görüntüsü | Simülatörde hesaplanan değerler, mümkünse aynı nöron kimlikleri | Simüle edilmiş aktivite |
+| Dekoratif sinek, parçacık veya dalga | Tasarlanmış animasyon | Temsili görselleştirme |
+
+Anatomik bir yüzeyin müziğe göre parlaması tek başına nöron simülasyonu değildir. Nöron kimliklerinin karşılığı varsa gerçek model etkinliğini renklendirebiliriz. Kimlikler eşleşmiyorsa resmi yalnız temsili olarak sunarız.
+
+## İncelenen projelerden ne alınabilir?
+
+**Fly Brain Atlas:** bölge ve hücre geometrileri, veri kökeni kaydı, seçme/izole etme yaklaşımı. Uygulamadaki 1.712 iskelet tam nüfus değildir. Yaklaşık 125 MB bölge geometrisini her performansta yüklemek zorunda değiliz; seçilmiş bölgeler veya sadeleştirilmiş çizimler kullanılabilir. Kaynak: [README ve provenance](sources/S09.md).
+
+**CyberFly:** hesaplama ayrı süreçte, görsel ayrı istemcide; örneklenmiş 16 bin nöronun aktivitesi verimli biçimde aktarılıyor. Bu bizim MIDI motoru, panel ve OBS işlerini ayırmamız için iyi bir örnek. Spectacles cihazı gerekmiyor; onun arayüzünü doğrudan tarayıcı bileşeni sanıp kopyalayamayız. Kaynak: [mimari](https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/docs/ARCHITECTURE.md).
+
+**FlySweeper:** etkinlik verisi gerçekten simülatörden geliyor. İncelenen brainmap.js bir 2B Canvas soma izdüşümü çiziyor; ekrandaki parlak beyin görüntüsünü hazır döndürülebilir 3B sahne diye tanımlamamak gerekir. Bu örneği 3B yapmak için XYZ konumlarını ayrıca taşıyıp bir 3B renderer ekleriz. Kaynak: [brainmap.js](https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/web/js/brainmap.js).
+
+**Fly Tetris:** şematik sinek ve panel tasarımı fikir verebilir; bu görüntünün gerçek anatomi olduğunu iddia edemeyiz. Kaynak: [S08](sources/S08.md).
+
+## Neuroglancer’ı nasıl kullanırız?
+
+1. [MaleCNS resmî indirme sayfasındaki](https://male-cns.janelia.org/download/) Neuroglancer sahnesini aç.
+2. Kullanılan veri sürümünü not et. İlgili hücreyi veya birkaç bölgeyi seç, 3B görünümü düzenle.
+3. Seçili hücre kimliklerini ve sahne bağlantısını deney notuna kaydet. İlk günden tüm mikroskop hacmini indirme.
+4. Anatomiyi açıklamak için yavaş bir dönüş/zoom çekimi al. Ekranda bu görüntünün anatomik referans olduğunu belirt.
+5. Daha sonra canlı aktivite istenirse simülasyon kimliklerini segment kimlikleriyle eşleyen bir adaptör yaz. Renk ve görünürlük güncellemeleri uygulama işidir; Neuroglancer’da “Ableton’a bağlan” düğmesi yok.
+
+Başlangıç rehberi [Connectomics Neuroglancer belgesinde](https://connectomics.readthedocs.io/en/latest/external/neuroglancer.html); görüntüleyicinin kendisi [Google deposunda](https://github.com/google/neuroglancer). Tarayıcıda var olan sahneyi açmak, canlı simülasyonla senkronize etmekten çok daha küçük bir iştir.
+
+## Canlı 3B için önerilen yol
+
+Kendi Three.js panelimiz, video kadrajını kontrol etmek için daha esnek bir seçenek. İlk devrede gerçek soma konumlarını noktalar halinde gösteririz; bunların zengin dallanan hücre yüzeyleri olmadığını belirtiriz. Alt ağ VNC motor devresiyse onu sessizce tam beyin gibi çizmeyiz. Anatomik bütün referans olarak arkada gösteriliyorsa etkin alt ağ ve referans ayrı açıklanır.
+
+Bağlantı sırası:
+
+1. Aynı veri sürümündeki nöron ID listesiyle konum tablosunu eşleştir.
+2. Koordinat birimi, eksenler, aynalama ve ölçek dönüşümünü tek dosyada tanımla. Female FlyWire ile MaleCNS ID’lerini eşit sayma.
+3. Eksik konumu olan hücreleri say ve görsel kapsamda belirt; rastgele konum atayıp ölçülmüş gibi gösterme.
+4. Aktiviteyi örneklemeli gönder. Öneri: kontrol/telemetri 10–20 Hz, görsel çizim 30 FPS; bunlar performans testinin başlangıç değerleri.
+5. Güncel nöron aktivitesi, MIDI değeri ve synth düğmesini aynı zaman çizgisine bağla. Model zamanı ve gerçek geçen zaman farklıysa ekranda ayır.
+6. Aynı günlükten tekrar oynat. Yeni çekim sırasında hesaplamayı yeniden çalıştırmak zorunda kalmadan kamera açısını değiştirebil.
+
+MaleCNS’nin SWC iskeletleri 8 nm biriminde, precomputed iskeletleri 1 nm birimindedir; farklı uzaya dönüştürülmüş varyantlar da vardır. Eşleştirmeyi yanlış ölçekle yapmak kolaydır. [Resmî biçim ve koordinat belgesi](https://male-cns.janelia.org/download/).
+
+## Zorluk ve öncelik
+
+| İş | Göreli zorluk | İlk çekim için gerekli mi? |
+|---|---|---|
+| Var olan Neuroglancer sahnesini açıp kaydetmek | Düşük | İsteğe bağlı |
+| Üç parametre ve aktivite çubuğu göstermek | Düşük–orta | Evet |
+| Gerçek soma konumlarını 3B nokta bulutu yapmak | Orta | İlk ses testinden sonra |
+| Atlas geometrisini aynı ID’lerle canlı renklendirmek | Orta–yüksek | Hayır |
+| Tam anatomiyi yüksek kare hızında OBS ile çizmek | Donanıma bağlı, daha yüksek | Hayır |
+| 3B sinek bedenini fizikle ve nöronlarla sürmek | Ayrı büyük çalışma | Müzik projesi için gerekmiyor |
+
+Bu seviyeler mühendislik tahmini; kurulum süresi taahhüdü değildir. Sayısal darboğaz GPU’da olabilir; Ableton eklentileri, OBS encoder’ı ve 3B sahne birlikte ölçülür.
+
+## Reels için görünüm
+
+9:16 kadrajda üstte kısa soru/sonuç, ortada aktivite ve en fazla üç belirgin kontrol, altta duyulan sonucun adı ve küçük Ableton kesiti önerilir. Bütün masaüstünü dikeye küçültmek yerine izleyicinin görebileceği kadar az öğe kullan. Renk bir iş taşısın: girdi, devre çıkışı ve sese giden kontrol tutarlı renklerle ilişkilensin.
+
+Anatomi başlangıçta 1–2 saniyelik açıklayıcı çekim olabilir. Asıl kanıt, örneğin aktivite artarken filtre değerinin ve duyulan sesin birlikte değişmesi. Gerçekçi parıltı tek başına bu ilişkiyi anlatmaz.

@@ -1,0 +1,446 @@
+1. bölüm: Intro
+0:00
+0 saniye
+This is a real life fruitfly living and breathing inside Minecraft. Every reaction it makes from excitement to
+0:07
+7 saniye
+danger to hunger is its own physical brain and neurons reacting to what's happening around it inside the game. But is this even possible? How was it done?
+0:18
+18 saniye
+And most importantly, is it [music] conscious?
+0:31
+31 saniye
+[music]
+0:37
+37 saniye
+A few months ago, I stumbled upon this article stating that a team of scientists finished mapping every single neuron inside a fruitflyy's brain. All 139,000 of them inside the computer.
+0:48
+48 saniye
+Wait, hold on. The entire brain? Can't I just upload that to my computer and have the fly live on my screen like one of
+0:55
+55 saniye
+those old computer viruses? Well, not exactly. Let me show you. This is a normal fruitly's brain, and it's 1 millm
+2. bölüm: A real scanned brain
+1:02
+1 dakika 2 saniye
+long, about half the size of a tomato seed. And what you would get from scanning it is what's called a conneto, a complete wiring diagram of a living
+1:10
+1 dakika 10 saniye
+brain. Think of it like an entire city with every road, street, and alleyway mapped out. And that's exactly what the scientists had on their hands. Okay, but
+1:18
+1 dakika 18 saniye
+Rooney, how did you get your hands on a decade's worth of scientific research to test on your own? Well, you see, the download link was posted on their
+1:26
+1 dakika 26 saniye
+website. Turns out someone had already turned it into a working simulation running right in their browser. I guess I misjudged that fly virus after all.
+1:34
+1 dakika 34 saniye
+But that got me thinking, if a browser could do it, what else could?
+3. bölüm: The idea
+1:39
+1 dakika 39 saniye
+100% yes, it does oversimplify a lot of the biohysics.
+1:43
+1 dakika 43 saniye
+This is Dr. Ari Matlia. He's a research scientist at Princeton and he built codecs, the actual public tool this entire scanned fly brain lives inside.
+1:51
+1 dakika 51 saniye
+We are analyzing animal brains and reconstructing them into digital forms.
+1:56
+1 dakika 56 saniye
+And I asked him directly if using an oral model called lift actually creates real neurological behavior inside Minecraft
+2:03
+2 dakika 3 saniye
+mechanisms that are driving behavior from from neurons. But definitely leaky integrated fire is a useful simplification that indeed you can have
+2:12
+2 dakika 12 saniye
+[music] highfidelity simulation with leaky integrated fire.
+2:15
+2 dakika 15 saniye
+But wait, what is leaky integrate and fire and how does it work? Okay, so picture a single bucket. Every real
+2:22
+2 dakika 22 saniye
+signal happening in the game pours a little water into it. If a zombie is standing nearby, barely any water goes in. But if that zombie approaches you,
+2:29
+2 dakika 29 saniye
+it sends a much bigger chunk of water and overfills the bucket, which sends you a signal to go backwards. But wait, the bucket has a hole in it. That's the
+2:37
+2 dakika 37 saniye
+leaky part. And it's there so a bunch of zombies passing by. Don't overfill your bucket with constant [music] small signals. Now, that bucket is one single
+2:44
+2 dakika 44 saniye
+neuron. Imagine that happening across 139,000 [music] real neurons, all wired exactly the way they're wired inside an actual fruitly's
+2:52
+2 dakika 52 saniye
+brain. That's what we're trying to do in this video. [music] It becomes some sort of like a guessing game where you need to guess all the parameters, how every single cell type influences other cell
+3:00
+3 dakika
+types through the neurotransmitters that they communicate with.
+3:05
+3 dakika 5 saniye
+All right. So, it's possible. We just need to teach the fly Minecraft. And to do that, we need to make a consciousness checklist.
+3:22
+3 dakika 22 saniye
+A normal female fruitfly has a bunch of senses, each one responsible for a different reaction inside the brain. We just have to translate those reactions
+3:30
+3 dakika 30 saniye
+into a language Minecraft can understand. Okay, so check this out.
+3:34
+3 dakika 34 saniye
+Back in 1962, a scientist named William Schiff ran an experiment where he projected an expanding shadow onto a screen in front of a bunch of different
+3:42
+3 dakika 42 saniye
+animals like monkeys, human infants, and even crabs in later versions of the test. None of them had ever seen anything like it before. And every
+3:50
+3 dakika 50 saniye
+single one of them flinched, ducked, or tried to get away from a shadow, something that could never actually touch or hurt them. And that's exactly
+3:58
+3 dakika 58 saniye
+what I'm doing here. I'm translating Minecraft signals that I get from my game, like ticks, distances, sounds, and collisions into a real signal the brain
+4:06
+4 dakika 6 saniye
+receives. And I wait for the flies neurons to decide how to react. When the neurons fire, they control my fly inside the game. Okay, so back to that
+4:14
+4 dakika 14 saniye
+checklist. The first thing I added was fear. Yeah, turns out the main thing that keeps any consciousness alive is the fear of death. So, I had to make it
+4. bölüm: Fear: the escape circuit
+4:23
+4 dakika 23 saniye
+scared of everything. These three neurons here are the visual neurons of the fly. They allow it to see stuff, sure, but more importantly, they allow it to detect this.
+4:36
+4 dakika 36 saniye
+This is a looming pattern that I created. [music] It's an object getting bigger in the fly's field of view very fast. The neurons pick that up and send
+4:44
+4 dakika 44 saniye
+it here to the giant fiber whose whole job is deciding this is a threat. We got to act. Same thing happens when a car is
+4:51
+4 dakika 51 saniye
+speeding towards you. You notice the danger because it's getting closer and bigger. Your brain triggers an immediate reaction before you can even decide
+4:58
+4 dakika 58 saniye
+anything. And finally, the giant fiber sends those neurons to the final motor neurons, which in turn signal fly or
+5:06
+5 dakika 6 saniye
+jump in this case, cuz I didn't give it wings yet. So, I wired up the real neurons, fired it up, and it immediately started walking in a perfect circle.
+5:14
+5 dakika 14 saniye
+Wait, why is it going in a perfect circle? Turns out I'd completely forgotten to implement its steering neurons. [music] It's trying to turn
+5:22
+5 dakika 22 saniye
+away to flee from the threat, but it's doing full 180s forever. So, for now, let's just turn the steering off entirely. Right now, I've got an actual
+5:31
+5 dakika 31 saniye
+frozen fly that jumps whenever a square gets bigger in front of it. That's what I worked on for 2 days. At least I have
+5:38
+5 dakika 38 saniye
+somewhat of a conscious fly now. Next on the checklist, the blind spot. Okay, let me ask you this. Have you ever tried hitting a fly with a flies water or your
+5. bölüm: The blind spot test
+5:47
+5 dakika 47 saniye
+hand and it always seems to get away no matter how fast you think you are? Well, don't worry. It's not a skill issue. A
+5:54
+5 dakika 54 saniye
+normal fly can react to a fly's water in about a tenth of a second. Way too fast for any human to beat. But there is a flaw in that system, and it's right
+6:03
+6 dakika 3 saniye
+here. A fly's compound eyes cover almost its entire surroundings. Researchers actually model it as roughly 56 of
+6:10
+6 dakika 10 saniye
+everything around it. But that leaves one place completely uncovered. Check this vision out from a spider's field of view. So, I ran the same test again, and
+6:18
+6 dakika 18 saniye
+this time aiming the looming pattern directly at that uncovered spot, right behind it. And sure enough, zero spikes.
+6:25
+6 dakika 25 saniye
+Compare that to the 34,000 spikes from the earlier overhead test. And once that was actually working, the rest started moving very fast.
+7:10
+7 dakika 10 saniye
+[music]
+7:18
+7 dakika 18 saniye
+Next is touch and hearing. Hold on. Let me put on my lab coat.
+7:28
+7 dakika 28 saniye
+Okay, that's better.
+7:31
+7 dakika 31 saniye
+[music]
+7:39
+7 dakika 39 saniye
+[music]
+7:46
+7 dakika 46 saniye
+And by the way, the rabbits are now bees because we're implementing more stuff and it just makes more sense for it to be a B.
+7:58
+7 dakika 58 saniye
+[music]
+6. bölüm: Touch & hearing
+8:01
+8 dakika 1 saniye
+Okay, where were we? Right, touch and hearing. For some reason, I've lost my actual checklist, but it's fine. I can work from memory. Okay, so check this
+8:10
+8 dakika 10 saniye
+out. If I touch this fly's leg on one side and blast music from the other, it'll get the same feeling in its neurons. Both its antenna and its leg
+8:18
+8 dakika 18 saniye
+feel physical touches. It can still tell the difference, but at the level of the actual sensor, it's the same event getting touched. This is what these
+8:26
+8 dakika 26 saniye
+three researchers found. The same underlying pattern controls both touch and hearing in a fruitly. different organs with the same real biological
+8:34
+8 dakika 34 saniye
+mechanism. Think of it like being at a really loud party going up to a room upstairs and the bed starts vibrating from how loud the music is. Our fly on a
+8:43
+8 dakika 43 saniye
+literal level is being touched by the music. So, inside the test room, I play the note block. The bee either jumps or flies off. Any sound within one and a
+8:51
+8 dakika 51 saniye
+half block radius is loud enough to actually trigger its sensor. And by the way, the steering neurons are back working properly now. And for touching,
+8:59
+8 dakika 59 saniye
+it's the same [music] setup. Only difference is when it's touched, it doesn't fly away. It just flinches.
+9:04
+9 dakika 4 saniye
+Turns out fruit flies brains evolved to treat everyday contact from leaves or tiny stuff brushing past as harmless.
+9:10
+9 dakika 10 saniye
+[music] And they evolved to ignore it. I can already see that one specific comment. Yes, we are testing evolutionary science in Minecraft. Now,
+9:18
+9 dakika 18 saniye
+here are the papers on screen. Go look it up yourself. Okay, let's quickly go over eight more things that I implemented from its neurons. Before we
+7. bölüm: Taste, hunger, smell
+9:25
+9 dakika 25 saniye
+move on to the most important and final one, the taste box. To explain this part, I need you to bring an onion and rub it under your feet. Trust me, it'll
+9:34
+9 dakika 34 saniye
+make sense in a second. Unlike humans, whose whole taste buds are concentrated in their tongues, fruit flies are basically a walking taste bud. They can
+9:41
+9 dakika 41 saniye
+taste stuff from almost anywhere in their body, especially their lips. So, if you've actually done the onion experiment, you're not going to start tasting onions in 20 minutes. That is a
+9:50
+9 dakika 50 saniye
+myth. Good luck getting rid of the smell from your feed. However, you can do it with crushed garlic. It's scientifically proven to work. So, our fly can now
+9:58
+9 dakika 58 saniye
+taste sweet stuff from its legs like honey and cakes just by standing on them. Okay, it's sitting on the cake.
+10:04
+10 dakika 4 saniye
+But is it hungry? Why would a consciousness even be hungry? Think of it like this. The bee's own body is constantly tracking its own energy levels. And whenever it does something
+10:13
+10 dakika 13 saniye
+that drains energy, like flying for too long, for example, real neurons detect that drop in energy and signal it to the real hunger neurons, which in turn
+10:21
+10 dakika 21 saniye
+trigger hunger. [music] So, yes, it is kind of hungry. But what about smell?
+10:25
+10 dakika 25 saniye
+Well, you'll notice that with this specific box, if I stand too close, the fly runs away. That's because I mimicked my Minecraft character to produce CO2,
+10:34
+10 dakika 34 saniye
+the exact gas you're breathing out right now. It has receptors detecting CO2 levels nearby to protect itself from predators, which in this case are me.
+8. bölüm: Heat, water, lure, sleep, weather
+10:43
+10 dakika 43 saniye
+Okay, five more quick. Heat, water, lure, sleep, and weather prediction.
+10:50
+10 dakika 50 saniye
+We'll come back to that last one. It is quite interesting. Heat box. Real flies have real heat receptors on their antenna tuned specifically to avoid
+10:58
+10 dakika 58 saniye
+physical danger. Get it close to the lava and it tries to escape cuz it might die from the heat or from the lava.
+11:04
+11 dakika 4 saniye
+Water box. Flies don't like being wet and it's not just discomfort. Water can actually trap them. Wings that get water clogged can't lift themselves back up and if they can't escape, they drown.
+11:15
+11 dakika 15 saniye
+Real humidity receptors pick this up immediately. Lure box. If you hold a melon slice near the box, it will come to you. Fruit flies are very interested
+11:23
+11 dakika 23 saniye
+in fruits and so are their brain receptors. Sleep box. If it's nighttime, it will go dull, not fully asleep. Any threat or surrounding noise will get it
+11:32
+11 dakika 32 saniye
+going, just like a fruitly. And finally, well, weather prediction. I never expected this one to work. Turns out
+11:40
+11 dakika 40 saniye
+there is actually a way to make it, just not an obvious one. And once I found it, I was very intrigued. Okay, so real
+11:48
+11 dakika 48 saniye
+flies have a receptor that detect a very specific smell. Geosmen, the actual smell of wet earth after rain. It's the same compound that gives that distinct
+11:56
+11 dakika 56 saniye
+petri smell you get right before or after a storm. And real flies don't find that smell pleasant. They avoid it.
+12:02
+12 dakika 2 saniye
+Because in the wild, wet decaying ground is usually linked to harmful mold and bacteria, not food. So, if the fly is running away from you randomly without
+12:11
+12 dakika 11 saniye
+feeling threatened, it might be because the game sent a weather flag of a storm coming. Something I added as an extra data to the game, which is then converted into a humidity signal and fed to the brain.
+12:27
+12 dakika 27 saniye
+[music]
+12:33
+12 dakika 33 saniye
+[music]
+9. bölüm: Memory: path integration
+12:49
+12 dakika 49 saniye
+And now we move on to the final piece of the puzzle, memory. Real flies don't memorize routes. They keep something closer to an internal compass, a running
+12:57
+12 dakika 57 saniye
+sense of direction and distance from wherever they started, recalculated constantly with every step they take.
+13:03
+13 dakika 3 saniye
+the same system real ants use to walk hundreds of feet across open sand or to get back to your leftover food. And that's how my fly works here. However,
+13:12
+13 dakika 12 saniye
+there is one thing I added. After spawning the fly with the memory integration, I didn't really have the initial memory. So, I had to tell it that this block is its home and that [music] it should try to get back to it.
+13:22
+13 dakika 22 saniye
+It always needs that initial memory.
+13:23
+13 dakika 23 saniye
+Everything else after that is stuff it memorized by itself. So, yeah, we're almost done. Unless there is anything more specific and huge we can add. Okay,
+10. bölüm: Courtship & aggression
+13:32
+13 dakika 32 saniye
+so before we move on and look at the fly, I want to show you something interesting. This is two fruit flies flirting. Looks cute, right? [music] I
+13:40
+13 dakika 40 saniye
+wanted to see this myself inside Minecraft, but there was a real problem.
+13:43
+13 dakika 43 saniye
+The conneto I've been using this whole time, is a kind of a female fruitfly.
+13:47
+13 dakika 47 saniye
+And it turns out the actual courtship circuit, the one responsible for approaching and initiating the flirting and subsequently mating, doesn't exist
+13:55
+13 dakika 55 saniye
+in a female's brain at all. It's not weak or suppressed. It's simply not there. That circuit only exists in males. So I had to dig deeper. I wanted
+14:04
+14 dakika 4 saniye
+to find any real research with a male's conneto [music] or at least the specific courtship circuit responsible for mating. And I found it. This is male CNS
+14:13
+14 dakika 13 saniye
+version 1.0 [music] by HHMI Janelia in the University of Cambridge. A full real published scan of a male fruitly [music]
+14:20
+14 dakika 20 saniye
+brain and nervous system. So as a bonus clip, I can show you this. Two real fruit flies flirting inside [music] Minecraft.
+14:33
+14 dakika 33 saniye
+[music]
+14:33
+14 dakika 33 saniye
+Okay, let's quickly go over what's happening here. This is the male. His circuit decides to approach the female and to sing, a real attraction method
+14:41
+14 dakika 41 saniye
+real fruit flies use. The sound is produced by wing vibration. And what you're hearing here isn't a sound effect. It's the actual real wing motor
+14:49
+14 dakika 49 saniye
+spike pattern his brain is producing decoded straight into audio in Minecraft. I'll be honest, watching it, I feel a little bit bad for him. He is
+14:57
+14 dakika 57 saniye
+trying, genuinely trying with no way to ever actually succeed in mating.
+15:05
+15 dakika 5 saniye
+[music]
+15:41
+15 dakika 41 saniye
+[music]
+15:47
+15 dakika 47 saniye
+[music]
+15:53
+15 dakika 53 saniye
+[music]
+15:59
+15 dakika 59 saniye
+[music]
+11. bölüm: The Fly
+16:00
+16 dakika
+Okay. So, here's the fly. Apart from how antilimactic this might feel, I want to explain something. After giving it the best and complete understanding of
+16:09
+16 dakika 9 saniye
+Minecraft that I could ever give, I have no control over its actions. Sure, I can lower how hard the game reacts to the neuron receptors or how long a signal is
+16:17
+16 dakika 17 saniye
+sent or received from the game, but the signal stays a signal. I can't edit its components. It's the fly controlling everything. And here's the part that
+12. bölüm: What's still unknown
+16:25
+16 dakika 25 saniye
+shocked me the most. Even after everything we have added, side, sound, touch, memory, hunger, and even flirting, there is still something like
+16:33
+16 dakika 33 saniye
+80% inside the brain's diagram that is lightening up and everything we have in Minecraft so far is only about 20%. So where is the rest?
+16:41
+16 dakika 41 saniye
+It is the current state [music] of neuroscience. We are at the very beginning of trying to understand this simple animal, the fly, the fruitfly, even though it's very small compared to
+16:50
+16 dakika 50 saniye
+human brain, but we have no idea how it works. We know very little circuits but in general there is no [music] understanding of how the how the
+16:58
+16 dakika 58 saniye
+biological brain works. Not at all. So it's very very much a blue ocean situation right now. It's not broken.
+17:05
+17 dakika 5 saniye
+It's 80% real active firing neural tissue that is constantly being sent to Minecraft. It's just that nobody anywhere fully understands it. Not neuroscientists nor animal biologists.
+17:17
+17 dakika 17 saniye
+It's not a gap in the brain. It's a gap in our understanding of it. Sure, there is still a real sense of wind direction that I could add. Real light level
+17:26
+17 dakika 26 saniye
+detection from the game itself, maybe 1 or 2% more. But even with that, we'd still have a brain with real synapses firing constantly all at once. More of
+17:34
+17 dakika 34 saniye
+them than I could ever individually track or explain. So the fly just is.
+13. bölüm: Why this matters
+17:41
+17 dakika 41 saniye
+So why this? Why spend this long on a project I don't even fully understand?
+17:45
+17 dakika 45 saniye
+Well, simply because I can. Real labs studying this exact kind of circuit costs a lot of money, specialized equipment, years of training, and even
+17:53
+17 dakika 53 saniye
+then they can usually only test one narrow question at a time on one animal in one controlled setting. What I built runs on a normal computer using data
+18:01
+18 dakika 1 saniye
+that's freely public and lets anyone watch a real verified brain circuit fire live and immediately understand [music] what happened the same way that desktop
+18:09
+18 dakika 9 saniye
+Vibe Fly was made in the browser. And if this actually holds up the way I think it does, it's not just a demonstration.
+18:15
+18 dakika 15 saniye
+It's a real working template that anyone could take a different real circuit, a different real data set and build their own version of this. Real neuroscience
+18:23
+18 dakika 23 saniye
+tested in public in a video game by anyone curious enough to try.
+18:27
+18 dakika 27 saniye
+Building these connetos requires a lot of resources, a lot of equipment, a lot of time as well. You know, when we tell the stories how the connetos are made
+18:34
+18 dakika 34 saniye
+sounds very intuitive. You take the brain tissue, you slice it up, you image it, and then you use software to men and reconstruct the brain. But every single
+18:42
+18 dakika 42 saniye
+step has a very low probability of success. But on the other hand also we don't need many different labs building connetos. I think it's what we are doing
+18:50
+18 dakika 50 saniye
+that's sufficient for us to publish the conneto and have everyone like yourself your audience look at the data and maybe they can come up with ideas and uh theorize how the brain works.
+18:59
+18 dakika 59 saniye
+And that's actually where this goes next. Everything you've seen tonight I'm turning into something anyone can download and run themselves. Not just
+19:06
+19 dakika 6 saniye
+watch but as a mod you can use. The simulation in Minecraft is definitely creative and new. So, I'm uh I was not expecting exactly that. Definitely.
+14. bölüm: Is it conscious?
+19:15
+19 dakika 15 saniye
+So, is it real consciousness? Scientifically, we don't know.
+19:20
+19 dakika 20 saniye
+Philosophically, we also don't know. But here's what I can tell you. A full brain scan gives you the wear. Every wire, every connection, exactly how it's built, but it doesn't give you the win.
+19:30
+19 dakika 30 saniye
+The actual real-time firing that only an alive and running creature has. So if you take that wear and put it somewhere new, does it ever start making its own

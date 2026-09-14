@@ -1,0 +1,33 @@
+{
+  "date": "2026-09-14T06:42:58.210Z",
+  "type": "EXP-000",
+  "mapping": {
+    "track": 0,
+    "device": 0,
+    "parameter": 47,
+    "name": "Osc-B Level",
+    "deviceName": "Operator",
+    "min": 0,
+    "max": 1,
+    "low": 0.45,
+    "high": 0.85
+  },
+  "samples": [
+    {
+      "target": 0.53,
+      "actual": 0.5299999713897705,
+      "passed": true
+    },
+    {
+      "target": 0.65,
+      "actual": 0.6499999761581421,
+      "passed": true
+    },
+    {
+      "target": 0.77,
+      "actual": 0.7699999809265137,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

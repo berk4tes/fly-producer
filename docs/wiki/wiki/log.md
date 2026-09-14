@@ -1,0 +1,17 @@
+# Wiki değişiklik günlüğü
+
+[Dizin](index.md) · [Kararlar](kararlar.md) · [Bakım](../SCHEMA.md)
+
+## 2026-09-13 — Araştırma ve ilk uygulama planı
+
+Paylaşılan 11 ana kaynağın rolü değerlendirildi; bağlı model/veri ve resmi OBS, Ableton, Meta kaynakları kaynak kartlarına işlendi. Altı proje için commit ve dosya envanterleri kaydedildi. Seçili kaynak kodu incelemesi ile yazarın çalışma raporu ayrıldı; üçüncü taraf kodu çalıştırılmadı.
+
+Windows + mevcut Live + standart MIDI başlangıcı önerildi. Mac'in CyberFly Metal yolunda somut avantaj sağlayabileceği koşulu eklendi. Gerçek küçük devre, tam ağ ve sentetik devre ayrımı açıklaştırıldı. Neuroglancer'ın görüntüleme rolü ile canlı simülasyon bağlantısı ayrı ele alındı.
+
+Kullanıcı İngilizce anlatım ve uluslararası kitleyi seçti. @atesisme için pilot, altı bölümlük seri önerisi, İngilizce zaman kodlu senaryolar, OBS/ses yönlendirme ve kayıt/ölçüm şablonları oluşturuldu. Kaydedilmiş gerçek veriden sonradan görsel üretme iş akışı eklendi.
+
+Karpathy'nin ham kaynak, sentez ve bakım katmanlarından esinlenen bağlantılı Markdown wiki düzeni kuruldu. Başlangıç deneyi yalnız plan olarak kaydedildi; kurulum, gerçek müzik deneyi veya Instagram yayını yapılmış gibi gösterilmedi.
+
+## 2026-09-14 — İlk çalışan prototip
+
+Fable incelemesi işlendi; ilk kontrol yolu OSC, motor değişmeden JS oldu. Sabitlenen alt ağ ve lisanslar vendor altında korundu. AbletonOSC kuruldu, Live 12.4.3 ile Operator parametreleri test edildi. Gerçek aktivite + komut + geri okuma günlüğü ve 3B panel çalıştı. Kullanıcı UR12 kartının yanında olmadığını belirtti. OBS/WAV yakalama ve ilk video hâlâ yapılacak. Bu depo içindeki wiki güncel kopyadır; önceki outputs arşivi tarihsel olarak korunur.

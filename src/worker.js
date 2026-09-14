@@ -1,0 +1,17 @@
+import {parentPort} from 'node:worker_threads';
+import {performance} from 'node:perf_hooks';
+import {createBrain} from './model.js';
+let brain=createBrain(),running=false,last=performance.now(),debt=0,lastSent=0;
+parentPort.on('message',m=>{
+  if(m.type==='start'){running=true;last=performance.now();}
+  if(m.type==='stop')running=false;
+  if(m.type==='reset'){running=false;brain=createBrain(m.seed??1337);debt=0;parentPort.postMessage({state:brain.snapshot(),running,lagMs:0});}
+  if(m.type==='stimulus')brain.setStimulus(m.value);
+  if(m.type==='pulse')brain.feed();
+});
+setInterval(()=>{
+  const now=performance.now();
+  if(running){debt+=now-last;let ticks=0;while(debt>=10&&ticks<10){brain.step(10);debt-=10;ticks++;}}
+  last=now;
+  if(now-lastSent>=50){parentPort.postMessage({state:brain.snapshot(),running,lagMs:running?debt:0});lastSent=now;}
+},10);

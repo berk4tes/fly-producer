@@ -1,0 +1,37 @@
+{
+  "date": "2026-09-14",
+  "takeId": "EXP-001_2026-09-14T06-43-27-718Z",
+  "closed": true,
+  "simSeconds": 33.85,
+  "events": {
+    "session": 1,
+    "parameter-command": 1626,
+    "activity": 542,
+    "device-readback": 933,
+    "live-output-disabled": 1,
+    "end": 1
+  },
+  "targets": [
+    {
+      "target": "0:0:47",
+      "samples": 311,
+      "min": 0.44999998807907104,
+      "max": 0.533246636390686
+    },
+    {
+      "target": "0:0:170",
+      "samples": 311,
+      "min": 0.550000011920929,
+      "max": 0.7612865567207336
+    },
+    {
+      "target": "0:0:171",
+      "samples": 311,
+      "min": 0.10000000149011612,
+      "max": 0.14791037142276764
+    }
+  ],
+  "recordedAudio": false,
+  "recordedOBS": false,
+  "bytes": 9380515
+}

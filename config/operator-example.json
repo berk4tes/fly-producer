@@ -1,0 +1,37 @@
+{
+  "mappings": [
+    {
+      "track": 0,
+      "device": 0,
+      "parameter": 47,
+      "name": "Osc-B Level",
+      "deviceName": "Operator",
+      "min": 0,
+      "max": 1,
+      "low": 0.45,
+      "high": 0.85
+    },
+    {
+      "track": 0,
+      "device": 0,
+      "parameter": 170,
+      "name": "Filter Freq",
+      "deviceName": "Operator",
+      "min": 0,
+      "max": 1,
+      "low": 0.55,
+      "high": 0.9
+    },
+    {
+      "track": 0,
+      "device": 0,
+      "parameter": 171,
+      "name": "Filter Res",
+      "deviceName": "Operator",
+      "min": 0,
+      "max": 1.25,
+      "low": 0.08,
+      "high": 0.32
+    }
+  ]
+}

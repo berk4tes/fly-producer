@@ -1,0 +1,218 @@
+[
+  {
+    "id": "S07",
+    "name": "fly-brain-spectacles",
+    "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles",
+    "commit": "20413b4bb888f7ced63d42451250539a55d9e625",
+    "commit_date": "2026-09-13T10:00:23+02:00",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 11379,
+        "sha256": "60c85cd98a6555536b18a42a3978e086f49e404f78e33e60b850df9fd8848582",
+        "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/README.md"
+      },
+      {
+        "file": "docs/ARCHITECTURE.md",
+        "bytes": 6025,
+        "sha256": "2043e166133ea8f003568f70346fe9af2b7637b61ee156889970845e6068eebf",
+        "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/docs/ARCHITECTURE.md"
+      },
+      {
+        "file": "brain_server/protocol.py",
+        "bytes": 2542,
+        "sha256": "364c1e2bb1698164963b08ae19024c6b6290bf3f2d8950e13e33bfa3a932b8be",
+        "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/brain_server/protocol.py"
+      },
+      {
+        "file": "THIRD_PARTY.md",
+        "bytes": 2782,
+        "sha256": "4d32f5015f5ba2da864b8862598da55a067bb3c41436166185e0060424d6c4db",
+        "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/THIRD_PARTY.md"
+      },
+      {
+        "file": "LICENSE",
+        "bytes": 1072,
+        "sha256": "a07385c09504add8f047191c3c6016783b54bac3ff22faaf5e668f2a13b0b162",
+        "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles/blob/20413b4bb888f7ced63d42451250539a55d9e625/LICENSE"
+      }
+    ]
+  },
+  {
+    "id": "S08",
+    "name": "fly-tetris",
+    "url": "https://github.com/SLuke115/fly-tetris",
+    "commit": "b7dbcab684efb57b1b12d27eb3f442a1e092485a",
+    "commit_date": "2026-09-13T16:43:22+08:00",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 4795,
+        "sha256": "ab8fa153827d254f2cd7e1a8d92c10ea2c5b1c04aaa9356d905ea8132fdebb09",
+        "url": "https://github.com/SLuke115/fly-tetris/blob/b7dbcab684efb57b1b12d27eb3f442a1e092485a/README.md"
+      },
+      {
+        "file": "brain.mjs",
+        "bytes": 1165,
+        "sha256": "52e9d19f7f0f7553dbe843ae538ca33931581eca15327a92b425c4af91fd667c",
+        "url": "https://github.com/SLuke115/fly-tetris/blob/b7dbcab684efb57b1b12d27eb3f442a1e092485a/brain.mjs"
+      }
+    ]
+  },
+  {
+    "id": "S09",
+    "name": "fly-brain-atlas",
+    "url": "https://github.com/ashemag/fly-brain-atlas",
+    "commit": "91355d7761582b321203d3ee32ee5cebbe689c7e",
+    "commit_date": "2026-09-13T09:22:51-04:00",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 2664,
+        "sha256": "f28165187af257b4a6cb78b322b58eca4b35f04daed97fa97963f8c1b5d338fb",
+        "url": "https://github.com/ashemag/fly-brain-atlas/blob/91355d7761582b321203d3ee32ee5cebbe689c7e/README.md"
+      },
+      {
+        "file": "public/male-cns/ATTRIBUTION.md",
+        "bytes": 4050,
+        "sha256": "befa2b68adf6002b72c09ff79e5c380f1478406a2d8c164772e9862bfdf0da8f",
+        "url": "https://github.com/ashemag/fly-brain-atlas/blob/91355d7761582b321203d3ee32ee5cebbe689c7e/public/male-cns/ATTRIBUTION.md"
+      },
+      {
+        "file": "app/cell-scene.tsx",
+        "bytes": 12860,
+        "sha256": "73c0448f2835a6dbda58d25280f6cd0b516c8993f5da748e20ba384c4f9feeec",
+        "url": "https://github.com/ashemag/fly-brain-atlas/blob/91355d7761582b321203d3ee32ee5cebbe689c7e/app/cell-scene.tsx"
+      },
+      {
+        "file": "app/cell-data.ts",
+        "bytes": 1624,
+        "sha256": "3775186159004d50d1c637d505dd56dc1b0f1cd582482c07093e4137c6665fa4",
+        "url": "https://github.com/ashemag/fly-brain-atlas/blob/91355d7761582b321203d3ee32ee5cebbe689c7e/app/cell-data.ts"
+      }
+    ]
+  },
+  {
+    "id": "S10",
+    "name": "FlySweeper",
+    "url": "https://github.com/ASHR12/FlySweeper",
+    "commit": "1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9",
+    "commit_date": "2026-09-13T14:37:28+05:30",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 28080,
+        "sha256": "efcc005c475b1e92710400b265c4c7b2404593a921f54e08890bc50dc5587114",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/README.md"
+      },
+      {
+        "file": "web/js/brainmap.js",
+        "bytes": 5698,
+        "sha256": "c440ef5e4b135639931d59b05f16a7f192b66f00ff5843a4deab8c611f0bcfe0",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/web/js/brainmap.js"
+      },
+      {
+        "file": "web/js/gpu.js",
+        "bytes": 18397,
+        "sha256": "e5a3a4b49963ba05e398fc299e4494fd4d96142333a0c6a8666e5f864f99f297",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/web/js/gpu.js"
+      },
+      {
+        "file": "flysweeper/compile_graph.py",
+        "bytes": 11675,
+        "sha256": "757026729fdfaecae46a3f0d036cd5767624195125697f3772568be8b6b82fbd",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/flysweeper/compile_graph.py"
+      },
+      {
+        "file": "LICENSE",
+        "bytes": 1553,
+        "sha256": "1d17e78c84ac700902742659eb5542f043beb83fe81c9fb213c4f57f9c112b8d",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/LICENSE"
+      },
+      {
+        "file": "DATA-LICENSE.md",
+        "bytes": 4879,
+        "sha256": "75538b6c18e17d7a2202ef4b55463e72e7afe5844807087d792b91a041f47e88",
+        "url": "https://github.com/ASHR12/FlySweeper/blob/1e3f2f85e2eae6c7da7c7e63b6ed40ca9990fcc9/DATA-LICENSE.md"
+      }
+    ]
+  },
+  {
+    "id": "S11",
+    "name": "FlyGCL",
+    "url": "https://github.com/THU-NeuroML/FlyGCL",
+    "commit": "00555db4f6efc43c998a2e6d519816b0943fa6c6",
+    "commit_date": "2026-09-03T21:36:43+08:00",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 3337,
+        "sha256": "3df2428fbdf6248963f987375efd937a0849afa3ad0243d307153bc87d930c88",
+        "url": "https://github.com/THU-NeuroML/FlyGCL/blob/00555db4f6efc43c998a2e6d519816b0943fa6c6/README.md"
+      },
+      {
+        "file": "biological_mechanism/README.md",
+        "bytes": 4435,
+        "sha256": "dbd9d4b2845c40d881a6bfa4be39736e879635048c882783293875d0fb5798fe",
+        "url": "https://github.com/THU-NeuroML/FlyGCL/blob/00555db4f6efc43c998a2e6d519816b0943fa6c6/biological_mechanism/README.md"
+      },
+      {
+        "file": "biological_mechanism/flymodel/baseline/data.py",
+        "bytes": 13590,
+        "sha256": "54e98ec59468f25de0bf45b3d5680d7c39b019a9f5ccbe56b934c7a609103de8",
+        "url": "https://github.com/THU-NeuroML/FlyGCL/blob/00555db4f6efc43c998a2e6d519816b0943fa6c6/biological_mechanism/flymodel/baseline/data.py"
+      }
+    ]
+  },
+  {
+    "id": "S12",
+    "name": "fly-lab",
+    "url": "https://github.com/Apolotary/fly-lab",
+    "commit": "631ada7f1e074581ac986e91c7e68ad7074fedb1",
+    "commit_date": "2026-09-11T01:23:02+09:00",
+    "review_type": "selected-text-sections-not-full-audit",
+    "executed": false,
+    "files": [
+      {
+        "file": "README.md",
+        "bytes": 18437,
+        "sha256": "73fb833786dfb5a8d8b2ac58d6cd8192b9a65cc2fc34fdaec8e12102507e6ad2",
+        "url": "https://github.com/Apolotary/fly-lab/blob/631ada7f1e074581ac986e91c7e68ad7074fedb1/README.md"
+      },
+      {
+        "file": "src/brain.js",
+        "bytes": 6085,
+        "sha256": "30d08c4fe1977a3b788cafc25144b44d1d6d089aad647c9c8ea33972d3c1fd3e",
+        "url": "https://github.com/Apolotary/fly-lab/blob/631ada7f1e074581ac986e91c7e68ad7074fedb1/src/brain.js"
+      },
+      {
+        "file": "src/dark-learner.js",
+        "bytes": 13604,
+        "sha256": "5d478e45841fb39a1cff322a33ef8224746a779befca594dd551fbe6517120f1",
+        "url": "https://github.com/Apolotary/fly-lab/blob/631ada7f1e074581ac986e91c7e68ad7074fedb1/src/dark-learner.js"
+      },
+      {
+        "file": "src/midi-output.js",
+        "bytes": 5768,
+        "sha256": "58d4caf664062e3226618c231765ec15cd1ae31aad2d841af4cba955c741bcb7",
+        "url": "https://github.com/Apolotary/fly-lab/blob/631ada7f1e074581ac986e91c7e68ad7074fedb1/src/midi-output.js"
+      },
+      {
+        "file": "LICENSE",
+        "bytes": 1066,
+        "sha256": "bafe4485a538cae0a4b4874bf1b0b9f628187916748964ba80c53c1f2f3ba222",
+        "url": "https://github.com/Apolotary/fly-lab/blob/631ada7f1e074581ac986e91c7e68ad7074fedb1/LICENSE"
+      }
+    ]
+  }
+]

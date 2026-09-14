@@ -1,0 +1,37 @@
+{
+  "source": "https://github.com/Apolotary/fly-lab",
+  "commit": "631ada7f1e074581ac986e91c7e68ad7074fedb1",
+  "desktopFlyCommit": "32b00011e83c3dc85fa3ea0b3934155b04f1635d",
+  "dataLicense": "CC-BY-4.0",
+  "codeLicense": "MIT",
+  "files": [
+    {
+      "file": "vendor/fly-lab/src/brain.js",
+      "sha256": "30d08c4fe1977a3b788cafc25144b44d1d6d089aad647c9c8ea33972d3c1fd3e"
+    },
+    {
+      "file": "vendor/fly-lab/src/vendor/desktop-fly/locomotor.js",
+      "sha256": "a00ad3935a555c09192f835a54ca89edc6173e5cf93c83797cd6b5bfc6123d2d"
+    },
+    {
+      "file": "vendor/fly-lab/src/vendor/desktop-fly/legdynamics.js",
+      "sha256": "b2315b40a6e9b024b5416bb3a0536cab2b74aa81ec77b85742815e0a61d283b1"
+    },
+    {
+      "file": "vendor/fly-lab/src/vendor/desktop-fly/LICENSE",
+      "sha256": "8e644c828e8061c099787a633363537f9670ec01b704460f864c9284f769d256"
+    },
+    {
+      "file": "vendor/fly-lab/data/locomotor_circuit.json",
+      "sha256": "8f76d94034dcf802453e3a0a8ed5342d122e57d37e2bb5ea28da66de0856f5d6"
+    },
+    {
+      "file": "vendor/fly-lab/LICENSE",
+      "sha256": "bafe4485a538cae0a4b4874bf1b0b9f628187916748964ba80c53c1f2f3ba222"
+    },
+    {
+      "file": "vendor/fly-lab/THIRD_PARTY_NOTICES.md",
+      "sha256": "663c6e018fd1af21b78b2ec2aded1e60469ceee4b4c2b183c1f8bd3ee6f86de2"
+    }
+  ]
+}

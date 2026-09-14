@@ -1,0 +1,32 @@
+{
+  "model": {
+    "neurons": 1045,
+    "edges": 17224,
+    "contacts": 708689,
+    "located": 880,
+    "sha256": "8f76d94034dcf802453e3a0a8ed5342d122e57d37e2bb5ea28da66de0856f5d6",
+    "voices": [
+      "LF",
+      "LM",
+      "LH",
+      "RF",
+      "RM",
+      "RH"
+    ],
+    "scope": "Measured MaleCNS motor subset · simulated activity",
+    "sourceCommit": "631ada7f1e074581ac986e91c7e68ad7074fedb1"
+  },
+  "simulatedSeconds": 10,
+  "wallMs": 197.8293,
+  "totalSpikes": 119950,
+  "activity": [
+    0.1399752062292909,
+    0.15718168978858943,
+    0.3498785955144801,
+    0.1154072876986282,
+    0.10354298137713186,
+    0.14742017184790238
+  ],
+  "finite": true,
+  "status": "PASS"
+}

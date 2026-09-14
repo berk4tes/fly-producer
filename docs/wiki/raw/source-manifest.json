@@ -1,0 +1,281 @@
+[
+  {
+    "id": "S01",
+    "title": "Neuroglancer kullanım belgesi",
+    "publisher": "Connectomics documentation",
+    "date": "Tarih belirtilmiyor",
+    "url": "https://connectomics.readthedocs.io/en/latest/external/neuroglancer.html",
+    "accessed": "2026-09-13",
+    "scope": "Kullanım bölümleri ve Python örnekleri okundu."
+  },
+  {
+    "id": "S02",
+    "title": "Neuroglancer",
+    "publisher": "Google ve katkıcılar",
+    "date": "Sürekli güncellenen depo",
+    "url": "https://github.com/google/neuroglancer",
+    "accessed": "2026-09-13",
+    "scope": "README ve veri biçimi/Python entegrasyonu bağlantıları incelendi; tüm kaynak kod denetlenmedi."
+  },
+  {
+    "id": "S03",
+    "title": "How the Eon Team Produced a Virtual Embodied Fly",
+    "publisher": "Eon Systems araştırma ekibi",
+    "date": "2026-03-10",
+    "url": "https://eon.systems/updates/embodied-brain-emulation",
+    "accessed": "2026-09-13",
+    "scope": "Teknik yazı ve temel model bağlantıları okundu."
+  },
+  {
+    "id": "S04",
+    "title": "AI-generated synthetic neurons speed up brain mapping",
+    "publisher": "Michał Januszewski ve Franz Rieger / Google Research",
+    "date": "2026-04-16",
+    "url": "https://research.google/blog/ai-generated-synthetic-neurons-speed-up-brain-mapping/",
+    "accessed": "2026-09-13",
+    "scope": "Ana yazı ve MoGen proje sayfası okundu."
+  },
+  {
+    "id": "S05",
+    "title": "Improving Connectomics by an Order of Magnitude",
+    "publisher": "Viren Jain ve Michal Januszewski / Google Research",
+    "date": "2018-07-16",
+    "url": "https://research.google/blog/improving-connectomics-by-an-order-of-magnitude/",
+    "accessed": "2026-09-13",
+    "scope": "Ana yazı ve bağlantılı araçların rolleri incelendi."
+  },
+  {
+    "id": "S06",
+    "title": "Innovations — Neural Mapping",
+    "publisher": "Google Research",
+    "date": "Tarih belirtilmiyor",
+    "url": "https://sites.research.google/gr/neural-mapping/innovations/",
+    "accessed": "2026-09-13",
+    "scope": "FFN, Neuroglancer, SegCLR bölümleri ve açık veri sayfası incelendi."
+  },
+  {
+    "id": "S07",
+    "title": "CyberFly / fly-brain-spectacles",
+    "publisher": "PtPavloTkachenko ve katkıcılar",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/PtPavloTkachenko/fly-brain-spectacles",
+    "accessed": "2026-09-13",
+    "scope": "README, mimari, protokol ve üçüncü taraf bildirimleri; motor ve görüntüleme dosyalarının seçili bölümleri."
+  },
+  {
+    "id": "S08",
+    "title": "fly-tetris",
+    "publisher": "SLuke115",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/SLuke115/fly-tetris",
+    "accessed": "2026-09-13",
+    "scope": "README, brain.mjs ve proje yapısı incelendi."
+  },
+  {
+    "id": "S09",
+    "title": "Fly Brain Atlas",
+    "publisher": "ashemag",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/ashemag/fly-brain-atlas",
+    "accessed": "2026-09-13",
+    "scope": "README, ATTRIBUTION, hücre sahnesi ve veri yükleme yapısı incelendi."
+  },
+  {
+    "id": "S10",
+    "title": "FlySweeper",
+    "publisher": "Ashutosh Shrivastava / ASHR12",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/ASHR12/FlySweeper",
+    "accessed": "2026-09-13",
+    "scope": "README, WebGPU belgesi, gpu.js, brainmap.js, compile_graph.py ve lisansların seçili bölümleri."
+  },
+  {
+    "id": "S11",
+    "title": "FlyGCL",
+    "publisher": "THU-NeuroML ve katkıcılar",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/THU-NeuroML/FlyGCL",
+    "accessed": "2026-09-13",
+    "scope": "Üst README, biological_mechanism README ve veri üretimi kodu; diğer deney paketleri yalnız yapı düzeyinde."
+  },
+  {
+    "id": "S12",
+    "title": "Fly Lab / Dark lab",
+    "publisher": "Apolotary",
+    "date": "Depo sürümü aşağıda",
+    "url": "https://github.com/Apolotary/fly-lab",
+    "accessed": "2026-09-13",
+    "scope": "README; brain.js, dark-learner.js, midi-output.js ve ilgili rehber başlıkları."
+  },
+  {
+    "id": "S13",
+    "title": "MaleCNS download",
+    "publisher": "FlyEM / HHMI Janelia, Cambridge, MRC LMB, Google",
+    "date": "MaleCNS v1.0",
+    "url": "https://male-cns.janelia.org/download/",
+    "accessed": "2026-09-13",
+    "scope": "İndirme tablosu, biçimler, koordinat birimleri ve lisans incelendi."
+  },
+  {
+    "id": "S14",
+    "title": "A Drosophila computational brain model reveals sensorimotor processing",
+    "publisher": "Philip K. Shiu ve diğerleri / Nature",
+    "date": "2024",
+    "url": "https://www.nature.com/articles/s41586-024-07763-9",
+    "accessed": "2026-09-13",
+    "scope": "Makalenin özet, ana yöntem çerçevesi ve model bağlantısı incelendi; ek dosyalar bütünüyle denetlenmedi."
+  },
+  {
+    "id": "S15",
+    "title": "MoGen: Detailed Neuronal Morphology Generation",
+    "publisher": "MoGen araştırmacıları",
+    "date": "2026",
+    "url": "https://mogen-release.web.app/",
+    "accessed": "2026-09-13",
+    "scope": "Proje tanıtımı ve yayın/model bağlantıları incelendi."
+  },
+  {
+    "id": "S16",
+    "title": "Open datasets — Neural Mapping",
+    "publisher": "Google Research",
+    "date": "Sürekli güncellenen sayfa",
+    "url": "https://sites.research.google/gr/neural-mapping/datasets/",
+    "accessed": "2026-09-13",
+    "scope": "Veri kataloğu incelendi."
+  },
+  {
+    "id": "S17",
+    "title": "Ayudando a los creadores a encontrar nuevas audiencias",
+    "publisher": "Meta / Instagram",
+    "date": "2024-05-02",
+    "url": "https://about.fb.com/ltam/news/2024/05/ayudando-a-los-creadores-a-encontrar-nuevas-audiencias/",
+    "accessed": "2026-09-13",
+    "scope": "Resmî duyurunun özgün içerik ve dağıtım bölümleri okundu."
+  },
+  {
+    "id": "S18",
+    "title": "Test Content With Non-Followers Using Trial Reels",
+    "publisher": "Meta / Instagram",
+    "date": "2024-12-10; güncelleme 2025-06-26",
+    "url": "https://about.fb.com/news/2024/12/trial-reels-try-content-non-followers-first-see-what-perfoms-best/",
+    "accessed": "2026-09-13",
+    "scope": "Resmî tanıtım okundu; güncel yardım sayfası 429 nedeniyle doğrulanamadı."
+  },
+  {
+    "id": "S19",
+    "title": "New Features on Instagram Reels: Trends, Editing and Gifts",
+    "publisher": "Meta / Instagram",
+    "date": "2023-04-14; güncelleme 2023-10-19",
+    "url": "https://about.fb.com/news/2023/04/instagram-reels-trending-audio-and-gifts-updates/",
+    "accessed": "2026-09-13",
+    "scope": "İzlenme süresi metriklerinin tanımı okundu."
+  },
+  {
+    "id": "S20",
+    "title": "New Ways to Create Content on Instagram",
+    "publisher": "Meta / Instagram",
+    "date": "2023-11-15",
+    "url": "https://about.fb.com/news/2023/11/new-ways-to-create-content-on-instagram/",
+    "accessed": "2026-09-13",
+    "scope": "Tekrar oynatma ve retention grafiği duyurusu incelendi."
+  },
+  {
+    "id": "S21",
+    "title": "Advanced Recording Settings Guide",
+    "publisher": "OBS Project",
+    "date": "2023-11-30; erişilen güncel içerik",
+    "url": "https://obsproject.com/kb/advanced-recording-settings-guide",
+    "accessed": "2026-09-13",
+    "scope": "Encoder ayar tabloları okundu."
+  },
+  {
+    "id": "S22",
+    "title": "Standard Recording Output Guide",
+    "publisher": "OBS Project",
+    "date": "2023-05-26; erişilen güncel içerik",
+    "url": "https://obsproject.com/kb/standard-recording-output-guide",
+    "accessed": "2026-09-13",
+    "scope": "Kayıt biçimi, çoklu ses izi ve remux bölümleri okundu."
+  },
+  {
+    "id": "S23",
+    "title": "Audio/Video Formats Guide",
+    "publisher": "OBS Project",
+    "date": "2023-03-26 başlığı; içerikte sonraki biçimler de mevcut",
+    "url": "https://obsproject.com/kb/audio-video-formats-guide",
+    "accessed": "2026-09-13",
+    "scope": "Container ve codec tabloları okundu."
+  },
+  {
+    "id": "S24",
+    "title": "Application Audio Capture Guide",
+    "publisher": "OBS Project",
+    "date": "2023-07-12; OBS 30.1 ekleri mevcut",
+    "url": "https://obsproject.com/kb/application-audio-capture-guide",
+    "accessed": "2026-09-13",
+    "scope": "Uygulama sesi, pencere sesi ve uyumsuz uygulama açıklamaları okundu."
+  },
+  {
+    "id": "S25",
+    "title": "MIDI and Key Remote Control",
+    "publisher": "Ableton Live 12 Reference Manual",
+    "date": "Live 12; güncel web sürümü",
+    "url": "https://www.ableton.com/en/manual/midi-and-key-remote-control/",
+    "accessed": "2026-09-13",
+    "scope": "Remote portu, sürekli kontroller ve MIDI eşleme bölümleri incelendi."
+  },
+  {
+    "id": "S26",
+    "title": "loopMIDI",
+    "publisher": "Tobias Erichsen",
+    "date": "Tarih belirtilmiyor",
+    "url": "https://www.tobias-erichsen.de/software/loopmidi.html",
+    "accessed": "2026-09-13",
+    "scope": "Resmî sayfanın arama dizinindeki açıklaması doğrulandı; doğrudan açılış başarısız."
+  },
+  {
+    "id": "S27",
+    "title": "LLM Wiki",
+    "publisher": "Andrej Karpathy",
+    "date": "2026-04-04",
+    "url": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+    "accessed": "2026-09-13",
+    "scope": "Gist ana metni okundu; kullanıcı yorumları talimat sayılmadı."
+  },
+  {
+    "id": "S28",
+    "title": "Ableton Extensions SDK",
+    "publisher": "Ableton",
+    "date": "Live 12.4.5 Suite Beta dönemi",
+    "url": "https://www.ableton.com/en/live/extensions",
+    "accessed": "2026-09-13",
+    "scope": "Resmî Ableton dil sürümleri ve SDK ana sayfasındaki şartlar doğrulandı."
+  },
+  {
+    "id": "S29",
+    "title": "MIDIAccess",
+    "publisher": "MDN Web Docs",
+    "date": "Sürekli güncellenen belge",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/MIDIAccess",
+    "accessed": "2026-09-13",
+    "scope": "API ve uyumluluk çerçevesi incelendi."
+  },
+  {
+    "id": "S30",
+    "title": "Instagram Shares Algorithm Insights To Inform Strategy",
+    "publisher": "Andrew Hutchinson / Social Media Today",
+    "date": "2025-01-22",
+    "url": "https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-2025/738034/",
+    "accessed": "2026-09-13",
+    "scope": "İkincil haber okundu; orijinal Instagram gönderisi 429 döndü."
+  },
+  {
+    "id": "S31",
+    "title": "Minecraft video transkripti",
+    "publisher": "Gönderilen transkript; yayıncı kimliği/repo bağı doğrulanmadı",
+    "date": "Yayın tarihi bilinmiyor",
+    "url": "raw/kullanici-transkripti.txt",
+    "accessed": "2026-09-13",
+    "scope": "Gönderilen metin incelendi; özgün video ve aynı kaynak kod eşleşmesi doğrulanmadı."
+  }
+]
