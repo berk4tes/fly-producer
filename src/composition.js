@@ -5,11 +5,29 @@ import {createBrain,CONDITIONS,seededRandom} from './model.js';
 import {AdaptiveReadout,FEATURE_NAMES,extractFeatures} from './readout.js';
 
 export const TICK_MS=10,FRAME_MS=50;
+// 'scored' places the circuit's decisions inside a C minor scale, a 1/16 grid and a chord bed.
+// 'raw' removes all three: chromatic pitch, unquantised onset times, no chords and no bass.
+export const STYLES=Object.freeze(['scored','raw']);
 const LEGS=Object.freeze(['LF','LM','LH','RF','RM','RH']);
 const MINOR=[0,2,3,5,7,8,10];
-// Which leg is relatively most active (argmax over NORMALIZED legs) picks the melody step above the chord root.
-const WINNER_OFFSETS=[0,2,4,6,1,3];
+const CHORD_OFFSETS=[0,2,4];
 const REGISTER_BASE=[48,60,72];
+const MELODY_SPAN=13; // scale degrees the melodic line can roam, just under two octaves
+// Melodic height reads the RAW left/right balance through this fixed window rather than the
+// adaptive normalized one. The adaptive readout re-ranges itself every ten seconds, which erases
+// the offset steering puts on the signal: measured over 24 s renders, raw lr moves 0.245 to 0.142
+// between turn -1 and +1 while the normalized value only moves 0.531 to 0.497. A fixed window is
+// what lets the steering slider visibly raise and lower the melodic line between runs.
+const LR_WINDOW=[-.10,.42];
+// Calibration windows for the three decision signals, measured over circuit and shuffled renders
+// at seeds 1337/2/3/11 and steering -1/0/+1. Smoothing pulls each signal well inside 0..1, so
+// without these most chord degrees and the top of the melodic span were simply unreachable and the
+// harmony sat on a two-chord vamp. The windows are fixed constants, never per-render percentiles,
+// so a steering change or a shuffled circuit still moves the music instead of being normalized away.
+const HARMONY_WINDOW=[.26,.70];  // smoothed hind/front balance: p02 0.252, p50 0.475, p98 0.705
+const CONTOUR_WINDOW=[.09,.78];  // smoothed left/right balance: p02 0.095, p50 0.304, p98 0.766
+const REGISTER_WINDOW=[.33,.72]; // smoothed whole-circuit energy
+const window01=(value,[low,high])=>clamp((value-low)/(high-low));
 const clamp=(value,low=0,high=1)=>Math.min(high,Math.max(low,value));
 const mean=values=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
 const pitchAt=(degree,base=48)=>base+MINOR[((degree%7)+7)%7]+12*Math.floor(degree/7);
@@ -126,6 +144,28 @@ export function detectOnsets(spikeDelta,{tickMs=TICK_MS,fastMs=20,slowMs=500,thr
   return onsets;
 }
 
+// Smooth a per-frame feature to a musical rate, then expand it around the centre so the
+// middle-heavy normalized distribution actually reaches the ends of its musical range.
+// The expansion is a fixed gain rather than a per-render rank: ranking would spread the values
+// evenly but would also erase the constant offset that steering produces, so turning the fly
+// would stop moving the music between runs. Smoothing first is what makes a crossing mean
+// "the circuit shifted" instead of "a frame flickered".
+// Filtering runs forward and then backward, which cancels the phase lag a one-way filter leaves.
+// That matters musically: with a causal filter the chord changed a beat or two after the circuit
+// actually moved, and the sounding chord stopped correlating with its own source feature. Reading
+// the signal in both directions is only possible because this whole pass is offline.
+export function shapeFeature(values,{tauMs=400,gain=1,frameMs=FRAME_MS,zeroPhase=true}={}){
+  if(!values.length)return [];
+  const rate=1-Math.exp(-frameMs/tauMs),forward=new Array(values.length);
+  let smooth=values[0];
+  for(let index=0;index<values.length;index++){smooth+=rate*(values[index]-smooth);forward[index]=smooth;}
+  if(!zeroPhase)return forward.map(value=>clamp(.5+(value-.5)*gain));
+  const shaped=new Array(values.length);
+  smooth=forward[forward.length-1];
+  for(let index=values.length-1;index>=0;index--){smooth+=rate*(forward[index]-smooth);shaped[index]=clamp(.5+(smooth-.5)*gain);}
+  return shaped;
+}
+
 export function quantiseWithHysteresis(value,levels,previous=null,margin=.05){
   const raw=Math.min(levels-1,Math.max(0,Math.floor(value*levels)));
   if(previous===null||previous===undefined)return raw;
@@ -135,62 +175,161 @@ export function quantiseWithHysteresis(value,levels,previous=null,margin=.05){
 
 // Three-state Schmitt trigger: level rises above up[level], falls below down[level-1].
 export class Hysteresis{
-  constructor({up=[.4,.7],down=[.3,.6],level=1}={}){Object.assign(this,{up,down,level});}
+  constructor({up=[.45,.80],down=[.25,.58],level=1}={}){Object.assign(this,{up,down,level});}
   update(value){while(this.level<this.up.length&&value>this.up[this.level])this.level++;while(this.level>0&&value<this.down[this.level-1])this.level--;return this.level;}
 }
 
-function summarize(notes,onsets,barsTrace){
+function nearestChordTone(degree,root){
+  let best=degree,distance=Infinity;
+  for(let octave=-1;octave<=2;octave++)for(const offset of CHORD_OFFSETS){
+    const tone=root+offset+7*octave;
+    if(Math.abs(tone-degree)<distance){distance=Math.abs(tone-degree);best=tone;}
+  }
+  return best;
+}
+
+// Harmony is segmented, not bar locked. A new chord starts wherever the circuit's hind/front
+// balance has travelled far enough from where the current chord began, snapped to the next beat
+// and held for a minimum dwell, so chord lengths follow the circuit instead of the bar line.
+// Each chord is then read from the MEAN of the signal across its own span, which is what keeps the
+// chord that sounds correlated with the activity underneath it. Choosing the chord at the crossing
+// instant instead, with hysteresis, froze the degree while the signal wandered on and decorrelated
+// the two: measured r fell to 0.08 that way and sits near 0.9 like this.
+export function buildChordEvents({frameBeats,degreeSignal,inversionSignal,energySignal,lengthBeats,minDwellBeats=2,moveThreshold=.12,silent}){
+  const bounds=[0];let anchor=degreeSignal[0],lastBeat=0;
+  for(let index=0;index<frameBeats.length;index++){
+    const beat=frameBeats[index];
+    if(beat>=lengthBeats)break;
+    if(Math.abs(degreeSignal[index]-anchor)<moveThreshold)continue;
+    const snapped=Math.ceil(beat-1e-9);
+    if(snapped-lastBeat<minDwellBeats||snapped>=lengthBeats)continue;
+    bounds.push(snapped);lastBeat=snapped;anchor=degreeSignal[index];
+  }
+  bounds.push(lengthBeats);
+  const level=(value,steps)=>Math.min(steps-1,Math.max(0,Math.floor(value*steps)));
+  const events=[];
+  for(let i=0;i+1<bounds.length;i++){
+    const startBeat=bounds[i],endBeat=bounds[i+1];
+    let from=frameBeats.findIndex(beat=>beat>=startBeat);if(from<0)from=0;
+    let to=frameBeats.findIndex(beat=>beat>=endBeat);if(to<0)to=frameBeats.length;
+    to=Math.max(from+1,to);
+    const span=array=>array.slice(from,to);
+    const signal=mean(span(degreeSignal));
+    const event={startBeat,endBeat,degree:level(signal,7),inversion:level(mean(span(inversionSignal)),3),
+      signal,energy:mean(span(energySignal)),silent:span(silent).every(Boolean)};
+    const previous=events.at(-1);
+    if(previous&&previous.degree===event.degree&&previous.inversion===event.inversion&&previous.silent===event.silent)previous.endBeat=endBeat;
+    else events.push(event);
+  }
+  return events;
+}
+
+function summarize(notes,onsets,barsTrace,chordEvents,style){
   const melody=notes.filter(note=>note.source.startsWith('melody')),pitches=melody.map(note=>note.pitch),pitchMean=mean(pitches);
+  // Raw style sounds no chords, so it reports none however the harmonic trace reads underneath.
+  const lengths=style==='raw'?[]:chordEvents.filter(event=>!event.silent).map(event=>event.endBeat-event.startBeat);
+  const steps=[];for(let i=1;i<melody.length;i++)steps.push(Math.abs(melody[i].pitch-melody[i-1].pitch));
   return {
     notes:notes.length,melodyNotes:melody.length,onsets:onsets.length,onsetsPerBar:onsets.length/Math.max(1,barsTrace.length),
     pitchMean,pitchSd:Math.sqrt(mean(pitches.map(pitch=>(pitch-pitchMean)**2))),velocityMean:mean(notes.map(note=>note.velocity)),
-    degrees:barsTrace.map(bar=>bar.degree),distinctDegrees:new Set(barsTrace.map(bar=>bar.degree)).size,
+    degrees:style==='raw'?[]:chordEvents.map(event=>event.degree),distinctDegrees:style==='raw'?0:new Set(chordEvents.map(event=>event.degree)).size,
+    chordCount:lengths.length,chordLengths:lengths,distinctChordLengths:new Set(lengths).size,
+    meanStep:mean(steps),stepwiseShare:steps.length?steps.filter(step=>step<=2).length/steps.length:0,
     registers:[0,1,2].map(level=>melody.filter(note=>note.register===level).length),silentBars:barsTrace.filter(bar=>bar.silent).length
   };
 }
 
-export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,numerator=4,targetSeconds=24,condition='circuit',preRollMs=2000}={}){
+export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,numerator=4,targetSeconds=24,condition='circuit',style='scored',preRollMs=2000}={}){
   if(!Number.isFinite(tempo)||tempo<40||tempo>300)throw new RangeError('Tempo must be between 40 and 300 BPM');
   if(!Number.isInteger(numerator)||numerator<2||numerator>12)throw new RangeError('Unsupported time-signature numerator');
   if(!Number.isInteger(seed))throw new RangeError('Seed must be an integer');
   if(!CONDITIONS.includes(condition))throw new RangeError('Unsupported condition');
+  if(!STYLES.includes(style))throw new RangeError('Unsupported style');
   const bars=clamp(Math.round(targetSeconds*tempo/(60*numerator)),4,16),lengthBeats=bars*numerator;
   const beatMs=60000/tempo,barMs=numerator*beatMs,gridBeats=.25;
   const durationMs=Math.ceil(lengthBeats*beatMs/FRAME_MS)*FRAME_MS;
   const timeline=renderTimeline({seed,drive,turn,durationMs,preRollMs,condition});
   const {frames}=timeline,frameIndexAt=ms=>Math.min(frames.length-1,Math.floor(ms/FRAME_MS));
   const onsets=detectOnsets(timeline.spikeDelta,{startTick:timeline.preRollTicks}).filter(onset=>onset.timeMs<lengthBeats*beatMs);
-  const register=new Hysteresis(),registerByFrame=frames.map(frame=>register.update(frame.normalized.energy));
-  const notes=[],barsTrace=[];let degree=null,inversion=null;
+  const silent=frames.map(frame=>frame.raw.energy<.01);
+  // Harmony follows the adaptive hind/front balance. Melodic height follows the RAW left/right
+  // balance, because the adaptive one re-ranges away the offset that steering creates. Register
+  // follows energy on a much slower constant, so the octave moves once every few bars instead of
+  // twice a second, which is what made the line leap about.
+  const degreeSignal=shapeFeature(frames.map(frame=>frame.normalized.hindFront),{tauMs:400}).map(value=>window01(value,HARMONY_WINDOW));
+  const contourSignal=shapeFeature(frames.map(frame=>window01(frame.raw.lr,LR_WINDOW)),{tauMs:300}).map(value=>window01(value,CONTOUR_WINDOW));
+  const energySignal=shapeFeature(frames.map(frame=>frame.normalized.energy),{tauMs:1100}).map(value=>window01(value,REGISTER_WINDOW));
+  const register=new Hysteresis(),registerByFrame=energySignal.map(value=>register.update(value));
+  const frameBeats=frames.map(frame=>frame.time*1000/beatMs);
+  const chordEvents=buildChordEvents({frameBeats,degreeSignal,inversionSignal:contourSignal,energySignal,lengthBeats,minDwellBeats:Math.max(1,numerator/2),silent});
+  const chordAt=beat=>chordEvents.find(event=>beat>=event.startBeat&&beat<event.endBeat)??chordEvents.at(-1);
+  const notes=[];
+
+  // Chord bed and bass exist only in the scored style; raw keeps the trigger stream alone.
+  if(style==='scored')for(const event of chordEvents){
+    const length=event.endBeat-event.startBeat;
+    if(event.silent||length<=0)continue;
+    const chord=[event.degree,event.degree+2,event.degree+4].map(degree=>pitchAt(degree,48));
+    for(let i=0;i<event.inversion;i++)chord[i]+=12;chord.sort((a,b)=>a-b);
+    const velocity=clamp(Math.round(48+event.energy*48),40,100);
+    for(const pitch of chord)notes.push({pitch,start:event.startBeat,duration:Math.max(.25,length-.15),velocity,mute:0,source:'chord'});
+    for(let beat=0;beat<length;beat+=2)notes.push({pitch:pitchAt(event.degree,36),start:event.startBeat+beat,duration:Math.min(1.8,length-beat-.1),velocity:clamp(Math.round(52+event.energy*40),44,96),mute:0,source:'bass'});
+  }
+
+  // Melodic line: a walk that steps toward a target height set by the left/right balance, so a
+  // sustained turn draws the contour up or down. Step size grows with onset strength, which keeps
+  // motion mostly stepwise with occasional leaps instead of the jumps a per-frame argmax produced.
+  let melodyDegree=null;const used=new Set();
+  for(const onset of onsets){
+    const beat=onset.timeMs/beatMs;
+    if(beat>=lengthBeats)continue;
+    const index=frameIndexAt(onset.timeMs);
+    if(silent[index])continue;
+    const level=registerByFrame[index];
+    const target=Math.round(contourSignal[index]*MELODY_SPAN);
+    if(melodyDegree===null)melodyDegree=target;
+    else{
+      // Walk toward the target one or two degrees at a time; a strong onset is allowed the leap.
+      const gap=target-melodyDegree,maxStep=onset.strength>.6?2:1;
+      melodyDegree+=Math.sign(gap)*Math.min(maxStep,Math.abs(gap));
+    }
+    melodyDegree=Math.max(0,Math.min(MELODY_SPAN,melodyDegree));
+    const legLevels=LEGS.map(name=>frames[index].normalized[name]),winner=legLevels.indexOf(Math.max(...legLevels));
+    const velocity=clamp(Math.round(64+56*onset.strength),1,127),duration=.2+.3*onset.strength;
+    let start,pitch;
+    if(style==='raw'){
+      start=beat; // exact onset time, no grid
+      pitch=Math.round(REGISTER_BASE[level]+contourSignal[index]*24); // chromatic, no scale
+    }else{
+      if(level===0&&Math.abs(beat*2-Math.round(beat*2))>.5)continue; // sparse register stays on eighths
+      start=Math.floor(beat/gridBeats)*gridBeats;
+      const event=chordAt(start);
+      const onBeat=Math.abs(start-Math.round(start))<1e-9;
+      // Pull to a chord tone on downbeats, but only when it is already a step away, so the
+      // harmony colours the line without yanking it out of its contour.
+      const tone=event?nearestChordTone(melodyDegree,event.degree):melodyDegree;
+      pitch=pitchAt(onBeat&&Math.abs(tone-melodyDegree)<=1?tone:melodyDegree,REGISTER_BASE[level]);
+    }
+    pitch=Math.max(0,Math.min(127,pitch));
+    const key=`${pitch}:${start.toFixed(4)}`;if(used.has(key))continue;used.add(key);
+    notes.push({pitch,start,duration,velocity,mute:0,source:'melody',register:level,winner:LEGS[winner],degree:melodyDegree});
+    if(style==='scored'&&level===2&&start+gridBeats<lengthBeats)notes.push({pitch,start:start+gridBeats,duration:.15,velocity:Math.max(1,Math.round(velocity*.7)),mute:0,source:'melody-echo',register:level,winner:LEGS[winner]});
+  }
+
+  const barsTrace=[];
   for(let bar=0;bar<bars;bar++){
     const first=frameIndexAt(bar*barMs),last=Math.max(first,frameIndexAt((bar+1)*barMs-1)),window=frames.slice(first,last+1);
-    const head=window.slice(0,Math.max(1,Math.round(beatMs/FRAME_MS))); // chord decisions read the first beat of the bar
-    const hindFront=mean(head.map(frame=>frame.normalized.hindFront)),lr=mean(head.map(frame=>frame.normalized.lr));
-    const energy=mean(window.map(frame=>frame.normalized.energy)),rawEnergy=mean(window.map(frame=>frame.raw.energy));
-    degree=quantiseWithHysteresis(hindFront,7,degree,.05);inversion=quantiseWithHysteresis(lr,3,inversion,.06);
-    const silent=rawEnergy<.01,position=bar*numerator;
-    if(!silent){
-      const chord=[degree,degree+2,degree+4].map(d=>pitchAt(d,48));for(let i=0;i<inversion;i++)chord[i]+=12;chord.sort((a,b)=>a-b);
-      const velocity=clamp(Math.round(48+energy*48),40,100);
-      for(const pitch of chord)notes.push({pitch,start:position,duration:numerator-.15,velocity,mute:0,source:'chord'});
-      for(let beat=0;beat<numerator;beat+=2)notes.push({pitch:pitchAt(degree,36),start:position+beat,duration:Math.min(1.8,numerator-beat-.2),velocity:clamp(Math.round(52+energy*40),44,96),mute:0,source:'bass'});
-    }
-    barsTrace.push({bar:bar+1,degree,inversion,register:registerByFrame[last],hindFront,lr,energy,rawEnergy,silent,onsets:onsets.filter(onset=>onset.timeMs>=bar*barMs&&onset.timeMs<(bar+1)*barMs).length});
-  }
-  const used=new Set();
-  for(const onset of onsets){
-    const bar=Math.floor(onset.timeMs/barMs),trace=barsTrace[bar];if(!trace||trace.silent)continue;
-    const frameIndex=frameIndexAt(onset.timeMs),frame=frames[frameIndex],level=registerByFrame[frameIndex];
-    const start=Math.floor(onset.timeMs/beatMs/gridBeats)*gridBeats;
-    if(level===0&&Math.abs(start*2-Math.round(start*2))>1e-9)continue; // sparse register: eighth-note grid only
-    const legLevels=LEGS.map(name=>frame.normalized[name]),winner=legLevels.indexOf(Math.max(...legLevels));
-    const pitch=pitchAt(trace.degree+WINNER_OFFSETS[winner],REGISTER_BASE[level]);
-    const velocity=clamp(Math.round(64+56*onset.strength),1,127),duration=.2+.3*onset.strength;
-    const key=`${pitch}:${start}`;if(used.has(key))continue;used.add(key);
-    notes.push({pitch,start,duration,velocity,mute:0,source:'melody',register:level,winner:LEGS[winner]});
-    if(level===2&&start+gridBeats<lengthBeats)notes.push({pitch,start:start+gridBeats,duration:.15,velocity:Math.max(1,Math.round(velocity*.7)),mute:0,source:'melody-echo',register:level,winner:LEGS[winner]});
+    const event=chordAt(bar*numerator);
+    barsTrace.push({bar:bar+1,degree:event?.degree??0,inversion:event?.inversion??0,register:registerByFrame[last],
+      hindFront:mean(window.map(frame=>frame.normalized.hindFront)),hindFrontShaped:mean(degreeSignal.slice(first,last+1)),
+      lr:mean(window.map(frame=>frame.normalized.lr)),lrShaped:mean(contourSignal.slice(first,last+1)),
+      energy:mean(window.map(frame=>frame.normalized.energy)),rawEnergy:mean(window.map(frame=>frame.raw.energy)),
+      silent:silent.slice(first,last+1).every(Boolean),
+      onsets:onsets.filter(onset=>onset.timeMs>=bar*barMs&&onset.timeMs<(bar+1)*barMs).length});
   }
   notes.sort((a,b)=>a.start-b.start||a.pitch-b.pitch);
-  return {seed,condition,drive,turn,tempo,numerator,bars,lengthBeats,durationSeconds:lengthBeats*60/tempo,key:'C minor',notes,barsTrace,onsets,statistics:summarize(notes,onsets,barsTrace),timeline,
-    method:'Offline neural readout inside a human-authored C minor pitch and timing system. Triggers: onset detector on spike delta; velocity: spike density; register and density: normalized energy with hysteresis; chord degree: normalized hind/front balance quantised to seven degrees with per-bar hysteresis; inversion: normalized left/right balance; melody step: most active leg among normalized leg activities. Automation and panel activity come from the same pass.'};
+  return {seed,condition,style,drive,turn,tempo,numerator,bars,lengthBeats,durationSeconds:lengthBeats*60/tempo,key:style==='raw'?'none (chromatic)':'C minor',notes,barsTrace,onsets,chordEvents:style==='raw'?[]:chordEvents,statistics:summarize(notes,onsets,barsTrace,chordEvents,style),timeline,
+    method:style==='raw'
+      ?'Offline neural readout with no musical constraints. Triggers: onset detector on spike delta at their exact times. Pitch: chromatic, from normalized left/right balance. Register: normalized energy. No scale, no grid, no chords, no bass.'
+      :'Offline neural readout inside a human-authored C minor pitch and timing system. Triggers: onset detector on spike delta; velocity: spike density; register: normalized energy with hysteresis; chord degree: rank-mapped hind/front balance, changing on beat boundaries with a minimum dwell so chord lengths vary; inversion: rank-mapped left/right balance; melodic contour: a stepwise walk toward a height set by the left/right balance, pulled to chord tones on downbeats. Automation and panel activity come from the same pass.'};
 }

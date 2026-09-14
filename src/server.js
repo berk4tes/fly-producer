@@ -9,7 +9,7 @@ import {modelInfo,geometry,createBrain,CONDITIONS} from './model.js';
 import {parameterValue,validIndex} from './mapping.js';
 import {TakeLog} from './telemetry.js';
 import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
-import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes} from './composition.js';
+import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes,STYLES} from './composition.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const configFile=path.join(root,'config','local.json');
@@ -110,9 +110,10 @@ async function setMappings(specs){
   mappings=result;fs.mkdirSync(path.dirname(configFile),{recursive:true});fs.writeFileSync(configFile,JSON.stringify({mappings},null,2));return {mappings};
 }
 function checkCondition(value){const selected=value??'circuit';if(!CONDITIONS.includes(selected))throw new Error('Unsupported condition.');return selected;}
-async function prepareNeuralLoop({condition:requested,seed}={}){
+function checkStyle(value){const selected=value??'scored';if(!STYLES.includes(selected))throw new Error('Unsupported style.');return selected;}
+async function prepareNeuralLoop({condition:requested,seed,style:requestedStyle}={}){
   if(!connected||!mappings.length||latest.running||liveEnabled)throw new Error('Connect, apply mappings and keep output disabled before generating.');
-  const selected=checkCondition(requested);
+  const selected=checkCondition(requested),style=checkStyle(requestedStyle);
   if(seed!==undefined&&!Number.isInteger(seed))throw new Error('Seed must be an integer.');
   const track=mappings[0].track;let scene=-1;
   for(let candidate=1;candidate<8;candidate++){const ids=[track,candidate];if(!(await osc.query('/live/clip_slot/get/has_clip',ids,ids))[2]){scene=candidate;break;}}
@@ -120,16 +121,16 @@ async function prepareNeuralLoop({condition:requested,seed}={}){
   const tempo=Number((await osc.query('/live/song/get/tempo'))[0]);
   const numerator=Number((await osc.query('/live/song/get/signature_numerator'))[0]);
   // One offline pass: notes, automation curve and panel activity all come from this timeline.
-  const composition=generateNeuralComposition({seed:seed??1337,condition:selected,drive:latest.state.drive,turn:latest.state.turn,tempo,numerator});
+  const composition=generateNeuralComposition({seed:seed??1337,condition:selected,style,drive:latest.state.drive,turn:latest.state.turn,tempo,numerator});
   const ids=[track,scene];osc.send('/live/clip_slot/create_clip',[...ids,composition.lengthBeats]);
   await osc.query('/live/clip_slot/get/has_clip',ids,ids);
   for(let i=0;i<composition.notes.length;i+=32){const chunk=composition.notes.slice(i,i+32);osc.send('/live/clip/add/notes',[...ids,...chunk.flatMap(n=>[n.pitch,n.start,n.duration,n.velocity,n.mute])]);}
-  osc.send('/live/clip/set/name',[...ids,`${neuralName} | ${composition.condition} | seed ${composition.seed}`]);
+  osc.send('/live/clip/set/name',[...ids,`${neuralName} | ${composition.condition} | ${composition.style} | seed ${composition.seed}`]);
   const saved=await osc.query('/live/clip/get/notes',ids,ids);
   const file=path.join('takes',`neural-composition-${Date.now()}.json`);
-  neuralClip={track,scene,seed:composition.seed,condition:composition.condition,tempo:composition.tempo,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:(saved.length-2)/5,drive:composition.drive,turn:composition.turn,onsets:composition.onsets.length,statistics:composition.statistics,chords:composition.barsTrace.map(b=>({bar:b.bar,degree:b.degree,inversion:b.inversion,register:b.register})),file};
+  neuralClip={track,scene,seed:composition.seed,condition:composition.condition,style:composition.style,tempo:composition.tempo,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:(saved.length-2)/5,drive:composition.drive,turn:composition.turn,onsets:composition.onsets.length,statistics:composition.statistics,chords:composition.chordEvents.map(e=>({startBeat:e.startBeat,endBeat:e.endBeat,degree:e.degree,inversion:e.inversion})),file};
   neuralTimeline=composition.timeline;
-  fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,file),JSON.stringify({...neuralClip,method:composition.method,barsTrace:composition.barsTrace,onsets:composition.onsets,notes:composition.notes,timeline:composition.timeline},null,2));
+  fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,file),JSON.stringify({...neuralClip,noteCount:neuralClip.notes,method:composition.method,barsTrace:composition.barsTrace,chordEvents:composition.chordEvents,onsetList:composition.onsets,notes:composition.notes,timeline:composition.timeline},null,2));
   return neuralClip;
 }
 function openTake(selectedCondition,mode,extra){

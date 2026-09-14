@@ -23,8 +23,8 @@ function restoreSelectors(mappings){for(let i=0;i<mappings.length;i++){const m=m
 action('connect',async()=>{message('Waiting for AbletonOSC…');const r=await post('connect');inventory=r.tracks;renderSelectors();restoreSelectors(r.mappings);message(`Connected. ${inventory.length} tracks found. ${r.mappings.length?'Saved mappings restored.':'Select up to three controls, then Apply mappings.'}`);});
 action('phrase',async()=>{const r=await post('phrase');message(`Created ${r.notes} fixed notes in the first clip slot. These notes are human-authored. Play the phrase, then enable circuit control.`);});
 action('play-phrase',async()=>{await post('play-phrase');message('Test phrase launched in Live. Stop audio with the square Stop button in Live.');});
-const summary=r=>`Ready: ${r.condition} · ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · ${r.onsets} onsets · Live scene ${r.scene+1} · seed ${r.seed}`;
-action('neural-loop',async()=>{const r=await post('neural-loop',{condition:$('condition').value});$('composition-summary').textContent=summary(r);message('Neural loop created. Press Run neural take to play the clip and its precomputed automation together.');});
+const summary=r=>`Ready: ${r.condition} · ${r.style} · ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · ${r.statistics?.chordCount??0} chords · ${r.onsets} onsets · Live scene ${r.scene+1} · seed ${r.seed}`;
+action('neural-loop',async()=>{const r=await post('neural-loop',{condition:$('condition').value,style:$('style').value});$('composition-summary').textContent=summary(r);message(`Neural loop created in Live scene ${r.scene+1}. Scroll the Session view if you cannot see that row. Press Run neural take to play the clip and its precomputed automation together.`);});
 action('run-neural',async()=>{const r=await post('run-neural');message(`Neural take ${r.takeId} is playing the stored ${r.condition} timeline for ${r.durationSeconds.toFixed(1)} seconds. It will stop automatically.`);});
 action('neural-stop',async()=>{await post('stop');message('Neural take stopped. The clip and automation output are off.');});
 action('save',async()=>{
