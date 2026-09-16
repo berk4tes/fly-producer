@@ -49,6 +49,8 @@ export function createFlyScene(canvas,{model,vertices}){
 
   // One mesh per body segment. Segment matrices come straight from the vendored FK (row-major
   // 4x4, the argument order of Matrix4.set), so poses never pass through Three.js hierarchy math.
+  // The whole body lives in one group so it can slide along the keyboard as a unit.
+  const body=new THREE.Group();body.name='fly-body';scene.add(body);
   const meshes={};
   for(const segment of model.segments){
     const local=vertices[segment];if(!local)continue;
@@ -57,7 +59,7 @@ export function createFlyScene(canvas,{model,vertices}){
     geometry.computeVertexNormals();geometry.computeBoundingBox();
     const [r,g,b]=model.colors[segment]??[.59,.39,.12];
     const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:new THREE.Color(r,g,b),roughness:.75,metalness:0}));
-    mesh.matrixAutoUpdate=false;mesh.name=segment;meshes[segment]=mesh;scene.add(mesh);
+    mesh.matrixAutoUpdate=false;mesh.name=segment;meshes[segment]=mesh;body.add(mesh);
   }
   function setPose(pose){
     const transforms=segmentTransforms(model,pose);
@@ -71,13 +73,14 @@ export function createFlyScene(canvas,{model,vertices}){
   function setPoseSilently(pose){const transforms=segmentTransforms(model,pose);for(const [segment,mesh] of Object.entries(meshes)){const t=transforms[segment];if(t)mesh.matrix.set(...t);}}
   for(const mesh of Object.values(meshes))bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix));
   const center=bounds.getCenter(new THREE.Vector3()),radius=bounds.getSize(new THREE.Vector3()).length()/2;
+  const target=center.clone(); // orbit pivot; follows the body when it slides
   const camera=new THREE.PerspectiveCamera(32,1,radius*.05,radius*60);camera.up.set(0,0,1);
   const orbit={azimuth:-.8,elevation:.4,distance:radius*3};
-  const floor=new THREE.GridHelper(radius*6,24,0x3a4d55,0x1f2a2f);floor.rotation.x=Math.PI/2;floor.position.set(center.x,center.y,bounds.min.z);scene.add(floor);
+  const floor=new THREE.GridHelper(radius*6,24,0x3a4d55,0x1f2a2f);floor.rotation.x=Math.PI/2;floor.position.set(center.x,center.y,Math.min(bounds.min.z,-.16));scene.add(floor);
   function placeCamera(){
     const flat=Math.cos(orbit.elevation);
-    camera.position.set(center.x+orbit.distance*flat*Math.cos(orbit.azimuth),center.y+orbit.distance*flat*Math.sin(orbit.azimuth),center.z+orbit.distance*Math.sin(orbit.elevation));
-    camera.lookAt(center);
+    camera.position.set(target.x+orbit.distance*flat*Math.cos(orbit.azimuth),target.y+orbit.distance*flat*Math.sin(orbit.azimuth),target.z+orbit.distance*Math.sin(orbit.elevation));
+    camera.lookAt(target);
   }
 
   // Render on demand only: a resting body should cost the GPU nothing while Live and OBS run.
@@ -107,12 +110,56 @@ export function createFlyScene(canvas,{model,vertices}){
   const observer=new ResizeObserver(requestRender);observer.observe(canvas);
   requestRender();
 
+  // ---- Keyboard and body motion (Milestone 2). Keys are plain boxes in the model frame, one per
+  // MIDI pitch, named KEY_060 etc. A pressed key sinks and takes the colour of the leg assigned to
+  // its note; a note no leg can reach shows the no-leg colour and a marker instead of a fake press.
+  let keyboardGroup=null;const keyMeshes=new Map();let keyStyle={legColors:{},noLegColor:0xff3b5c,pressDepth:.06};
+  function clearKeyboard(){
+    if(!keyboardGroup)return;
+    for(const entry of keyMeshes.values()){entry.mesh.geometry.dispose();entry.mesh.material.dispose();entry.marker.material.dispose();}
+    keyMeshes.clear();scene.remove(keyboardGroup);keyboardGroup=null;requestRender();
+  }
+  function buildKeyboard(layout,{legColors={},noLegColor=0xff3b5c,pressDepth=.06,thickness=.12,gap=.02}={}){
+    clearKeyboard();keyStyle={legColors,noLegColor,pressDepth};
+    keyboardGroup=new THREE.Group();keyboardGroup.name='keyboard';
+    const markerGeometry=new THREE.SphereGeometry(.05,10,8);
+    for(const key of layout.keys){
+      const length=key.xMax-key.xMin,height=key.black?key.zTop+.02:thickness,baseColor=key.black?0x1a1720:0xe8e6ea;
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(length,key.width-gap,height),new THREE.MeshStandardMaterial({color:baseColor,roughness:key.black?.55:.4,metalness:0}));
+      const baseZ=key.black?key.zTop-height/2:-height/2;
+      mesh.position.set((key.xMin+key.xMax)/2,key.y,baseZ);mesh.name=`KEY_${String(key.pitch).padStart(3,'0')}`;
+      const marker=new THREE.Mesh(markerGeometry,new THREE.MeshBasicMaterial({color:noLegColor}));
+      marker.position.set(key.contact[0],key.y,key.zTop+.18);marker.visible=false;
+      keyboardGroup.add(mesh,marker);keyMeshes.set(key.pitch,{mesh,marker,baseZ,baseColor,key});
+    }
+    scene.add(keyboardGroup);requestRender();
+  }
+  // pressed: array of [pitch, leg name or null]. Everything not listed is released.
+  function setKeys(pressed){
+    if(!keyMeshes.size)return;
+    for(const entry of keyMeshes.values()){entry.mesh.position.z=entry.baseZ;entry.mesh.material.color.setHex(entry.baseColor);entry.marker.visible=false;}
+    for(const [pitch,leg] of pressed){
+      const entry=keyMeshes.get(pitch);if(!entry)continue;
+      entry.mesh.position.z=entry.baseZ-keyStyle.pressDepth;
+      entry.mesh.material.color.setHex(leg?(keyStyle.legColors[leg]??0xffffff):keyStyle.noLegColor);
+      entry.marker.visible=!leg;
+    }
+    requestRender();
+  }
+  function setBodyY(y){body.position.y=y;target.y=center.y+y;requestRender();}
+  // Colour each leg's tarsus segments so the key colours read as a legend on the body itself.
+  function tintLegs(legColors){
+    for(const [leg,hex] of Object.entries(legColors))for(let i=1;i<=5;i++){const mesh=meshes[`${leg}_tarsus${i}`];if(mesh)mesh.material.color.setHex(hex);}
+    requestRender();
+  }
+
   function dispose(){
     observer.disconnect();
     canvas.removeEventListener('pointerdown',onDown);canvas.removeEventListener('pointerup',onUp);canvas.removeEventListener('pointercancel',onUp);
     canvas.removeEventListener('pointermove',onMove);canvas.removeEventListener('wheel',onWheel);
+    clearKeyboard();
     for(const mesh of Object.values(meshes)){mesh.geometry.dispose();mesh.material.dispose();}
     renderer.dispose();
   }
-  return {renderer,scene,camera,meshes,model,setPose,requestRender,render,dispose,frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
+  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,tintLegs,frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
 }

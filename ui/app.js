@@ -153,18 +153,50 @@ function drawFlyPerformance(){
 }
 requestAnimationFrame(drawFlyPerformance);
 
-// ---- 3D kinematic view. Milestone 1 shows the neutral NeuroMechFly body; the 2D timing view above
-// stays untouched and keeps running as the acceptance/debug tool. A failed 3D load falls back to it.
+// ---- 3D kinematic view. The 2D timing view above stays untouched and keeps running as the
+// acceptance/debug tool; it also owns the active-note status text both views share. Milestone 2:
+// keys press and release from the same Live-following time the 2D view reads, coloured by the leg
+// assigned to each note, and the body slides along the keyboard. Legs stay in the neutral pose.
+// A failed 3D load falls back to the 2D view without touching the rest of the panel.
 const stageHost=$('stage'),viewSelect=$('performance-view'),sceneDebug=$('scene-debug');let scene3d=null;
 function applyView(){const show3d=viewSelect.value==='3d'&&!!scene3d;stageHost.classList.toggle('show-2d',!show3d);if(show3d)scene3d.requestRender();}
 viewSelect.onchange=applyView;
 (async()=>{
   try{
-    const {loadFlyModel,createFlyScene}=await import('./scene3d.js');
+    const [{loadFlyModel,createFlyScene},{createKeyboard3d,KEY},{planBody,evalBody,assignLegs,LEG_COLORS,NO_LEG_COLOR}]=await Promise.all([import('./scene3d.js'),import('./keyboard3d.js'),import('./assignment.js')]);
     const assets=await loadFlyModel('/vendor/neuromechfly');
-    scene3d=createFlyScene($('stage3d'),assets);
-    window.flyScene=scene3d;
-    sceneDebug.textContent=`3D: NeuroMechFly neutral pose · FK self-test max error ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
+    scene3d=createFlyScene($('stage3d'),assets);scene3d.tintLegs(LEG_COLORS);window.flyScene=scene3d;
+    const modelLine=`FK self-test ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
+    sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;
+    let performance3d=null,seenNotes=null,lastSignature='';
+    // Console hook for checking the 3D view without Live: load a take's notes and scrub time.
+    // Example: flyPerformanceDebug.load(notes,120); flyPerformanceDebug.time=3.5; (null returns to Live time)
+    const flyDebug={time:null,load(notes,tempo=120){performanceNotes=notes;performanceClip={tempo};}};
+    window.flyPerformanceDebug=flyDebug;
+    function syncPerformance(){
+      if(seenNotes===performanceNotes)return;
+      seenNotes=performanceNotes;lastSignature='';
+      if(!performanceNotes.length||!performanceClip){performance3d=null;scene3d.clearKeyboard();scene3d.setBodyY(0);sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;return;}
+      const keyboard=createKeyboard3d(performanceNotes),tempo=performanceClip.tempo;
+      const plan=planBody(performanceNotes,tempo,keyboard),assignment=assignLegs(performanceNotes,tempo,keyboard,plan);
+      performance3d={tempo,plan,legs:new Map(performanceNotes.map((note,index)=>[note,assignment.legs[index].leg]))};
+      scene3d.buildKeyboard(keyboard,{legColors:LEG_COLORS,noLegColor:NO_LEG_COLOR,pressDepth:KEY.pressDepth,thickness:KEY.whiteThickness,gap:KEY.gap});
+      sceneDebug.textContent=`3D: ${keyboard.keys.length} keys · ${assignment.stats.assigned}/${performanceNotes.length} notes reach a leg · body slide ≤ ${plan.maxSlide.toFixed(2)} mm · ${modelLine}`;
+    }
+    function update(){
+      try{syncPerformance();}catch(error){performance3d=null;seenNotes=performanceNotes;sceneDebug.textContent=`3D keyboard failed: ${error.message}`;return;}
+      if(!performance3d)return;
+      const override=flyDebug.time,playing=override!==null||(!!state?.playback&&state.playbackPhase==='playing'),time=override!==null?override:(playing?state.state.time:0);
+      const active=playing?activeNotesAt(performanceNotes,time,performance3d.tempo):[];
+      const bodyY=playing?evalBody(performance3d.plan,time):0;
+      const pressed=active.map(note=>[note.pitch,performance3d.legs.get(note)??null]);
+      const signature=pressed.map(([pitch,leg])=>`${pitch}:${leg}`).join(',')+'|'+bodyY.toFixed(3);
+      if(signature===lastSignature)return;
+      lastSignature=signature;scene3d.setKeys(pressed);scene3d.setBodyY(bodyY);
+    }
+    function tick(){requestAnimationFrame(tick);update();}
+    flyDebug.step=update; // one synchronous update, for console checks when no frame is scheduled
+    requestAnimationFrame(tick);
   }catch(error){
     scene3d=null;viewSelect.value='2d';viewSelect.options[0].disabled=true;
     sceneDebug.textContent=`3D scene unavailable: ${error.message} · showing Timing debug`;
