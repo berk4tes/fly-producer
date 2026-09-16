@@ -1,0 +1,33 @@
+{
+  "date": "2026-09-16T08:23:43.804Z",
+  "environment": {
+    "live": "12.4.3 Suite",
+    "set": "ableton/EXP-001 Project/EXP-001.als",
+    "track": "1-Operator",
+    "device": "Operator"
+  },
+  "composition": {
+    "condition": "circuit",
+    "style": "raw",
+    "seed": 1337,
+    "bars": 12,
+    "beats": 48,
+    "durationSeconds": 24,
+    "notes": 53,
+    "onsets": 53,
+    "chords": 0
+  },
+  "playback": {
+    "phases": ["waiting", "playing", "off"],
+    "observedModelSeconds": [0, 23.8],
+    "wallSeconds": 26.229,
+    "finishedAutomatically": true,
+    "error": ""
+  },
+  "parameterReadbackRanges": {
+    "Osc-B Level": [0.25496384501457214, 0.8833081126213074],
+    "Filter Freq": [0.3175448775291443, 0.7929081916809082],
+    "Filter Res": [0.2640412747859955, 0.6968876123428345]
+  },
+  "restoredInitialValues": true
+}

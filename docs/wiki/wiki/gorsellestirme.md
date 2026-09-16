@@ -70,3 +70,20 @@ Bu seviyeler mühendislik tahmini; kurulum süresi taahhüdü değildir. Sayısa
 9:16 kadrajda üstte kısa soru/sonuç, ortada aktivite ve en fazla üç belirgin kontrol, altta duyulan sonucun adı ve küçük Ableton kesiti önerilir. Bütün masaüstünü dikeye küçültmek yerine izleyicinin görebileceği kadar az öğe kullan. Renk bir iş taşısın: girdi, devre çıkışı ve sese giden kontrol tutarlı renklerle ilişkilensin.
 
 Anatomi başlangıçta 1–2 saniyelik açıklayıcı çekim olabilir. Asıl kanıt, örneğin aktivite artarken filtre değerinin ve duyulan sesin birlikte değişmesi. Gerçekçi parıltı tek başına bu ilişkiyi anlatmaz.
+
+## Nota zamanlamasına bağlı sinek-piyano animasyonu
+
+Neuroglancer bu karakter için gereken araç değildir. Neuroglancer mikroskop ve connectome verisini incelemek için bir görüntüleyicidir; rig'li gövde, eklem, piyano fiziği veya nota zaman çizgisine bağlı animasyon sağlamaz. Anatomiyi anlattığımız kısa çekimde işe yarar. “Sinek gerçekten çalıyor” sahnesi için ayrı bir karakter renderer'ı gerekir.
+
+İnandırıcılık için görsel, sesi tahmin etmeye çalışmayacak; Live'a yazılan ve geri okunan aynı MIDI notalarını kullanacak. Her nota olayı `pitch`, `start`, `duration` ve `velocity` taşır. Görsel zaman, duvar saatinden değil klibin gerçek `playing_position` değerinden ilerler. Böylece ses ile tuş basımı aynı kaynağa bağlı olur.
+
+Uygulama sırası:
+
+1. Piyano aralığını ve her MIDI perdesinin tuş merkezini tanımla. Siyah/beyaz tuş yüksekliği ve temas noktası ayrı olsun.
+2. Aynı anda çalan notaları hesapla. Tek sineğin altı bacağı olsa da sahnede güvenilir erişim sınırı koy; erişilemeyen geniş akorlarda gövdeyi kaydır veya notayı görsel olarak anten/kanat hareketine verme.
+3. Her nota başlangıcından kısa süre önce uygun bacağı hedefe taşı; tam `start` anında tuşu aşağı indir; `duration` sonunda kaldır. Velocity, tuş derinliği yerine küçük vuruş hızı ve gövde tepkisini etkileyebilir.
+4. İlk kabul testinde sinek yerine renkli bacak uçları kullan. Videoyu kare kare inceleyip tuş olaylarıyla karşılaştır; zamanlama geçmeden estetik karaktere yatırım yapma.
+5. Rig'li sinek modelini aynı kemik hedeflerine bağla. Gövde dönüşü, kanat titreşimi ve göz hareketi ikincil animasyon olsun; nota doğruluğunu değiştirmesin.
+6. OBS için 1080×1920 kamera, okunur büyük tuşlar ve en fazla birkaç bilgi etiketi hazırla. Canlı mod ve kaydedilmiş take yeniden çizimi ayrı etiketlensin.
+
+İlk görsel sürüm web panelinde Three.js veya benzer bir renderer ile yapılabilir. Daha sinematik sonuç gerekirse aynı olay dosyası Blender'a aktarılır; Blender animasyonu canlı değildir ama doğru notaları kare zamanlarına dönüştürerek daha iyi ışık, gölge ve karakter rig'i verir. Reels için önerilen yol: web sahnesiyle senkronu kanıtla, seçilen take'i Blender'da yüksek kaliteli yeniden çiz ve “Activity replay” olarak etiketle.

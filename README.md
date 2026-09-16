@@ -2,7 +2,7 @@
 
 Ölçülmüş bir sinek motor devresinin simüle edilen aktivitesiyle Ableton'da ses tasarımı deneyi. Windows üzerinde çalışır. Live Suite beta, Max for Live, ücretli MIDI controller uygulaması veya harici ses kartı gerektirmez. Hazır deneme seti **Operator kullandığı için Suite gerektirir**; uygulamanın kendisi Live 11+ ve başka bir synth ile de çalışabilir.
 
-**14 Eylül 2026:** Yerel uygulama, AbletonOSC ve Operator ile bağlantı doğrulandı. Üç parametrede canlı hareket ve geri okuma kaydedildi. Tam şarkı üretimi, ses dinleyerek öğrenme ve tamamlanmış Reels henüz yok.
+**16 Eylül 2026:** Neural Free Run gerçek Live setinde uçtan uca doğrulandı. Devre aynı zaman çizgisinden 53 ham nota ve üç Operator otomasyonu üretti; klip Live'ın gerçek konumunu izledi, tek tur sonunda durdu ve parametreler başlangıç değerlerine döndü. Ses dinleyerek öğrenme, sinek-piyano karakter animasyonu ve tamamlanmış Reels henüz yok.
 
 ## Bu bilgisayarda ilk yapacağın
 
@@ -10,10 +10,10 @@
 2. `Start Fly Producer.cmd` dosyasına çift tıkla. Zaten çalışan uygulama varsa ikinci kez açma. Açılan pencere uygulama çalışırken açık kalsın.
 3. Tarayıcıda **http://127.0.0.1:4318** adresini aç.
 4. **Connect / rescan Live** düğmesine bas. Kaydedilen üç eşleme geri yüklenir.
-5. **Test first control** düğmesine bas. PASS, komutun Ableton'a ulaşıp geri okunduğunu gösterir; bu sırada ilk parametre kısa süre hareket eder ve eski değerine döner.
-6. Ses düzeyini rahat bir dinleme seviyesine getir. **Play test phrase** düğmesi hazırlanan 16 notalık döngüyü çalar.
-7. **Enable Live output**, ardından **Start & log**. Her yeni take aynı seed ile baştan başlar; seçtiğin drive/turn değerleri korunur. Devre üç ses parametresini değiştirir.
-8. Paneldeki **Stop**, devreyi ve parametre kontrolünü durdurur. **Sesi durdurmak için Ableton'ın kare Stop düğmesine bas.**
+5. Her eşlemenin yanındaki **Test** düğmesiyle üç kontrolü de sınayabilirsin. PASS, değerin Ableton'a ulaşıp geri okunduğunu gösterir; parametre test sonunda eski değerine döner.
+6. **Neural Free Run** bölümünde `Circuit` ve deney için `Raw` seç. **Generate in Live** devreyi bir kez çalıştırır, nota ve otomasyon zaman çizgisini aynı kaynaktan üretir ve yeni bir Session klibine yazar.
+7. **Enable Live output**, ardından **Run prepared take**. Klip Live'ın quantization anını bekler, tek tur çalar ve otomatik durur. Stop'a basarsan klip ve otomasyon birlikte durur; yakalanan synth değerleri geri yüklenir.
+8. **Saved compositions** listesinden eski bir üretimi aynı nota ve aktivite zaman çizgisiyle yeniden kurabilirsin. Bu, yeni kamera açısını sonradan çekmek için kullanılır; orijinal WAV yine ayrı saklanmalıdır.
 
 Bağlantı ayarı: Live Settings → Tempo & MIDI → Control Surface: **AbletonOSC**. Input ve Output: None. Betik bu bilgisayarın User Library/Remote Scripts klasörüne kuruldu ve seçildi. Başka UDP istemcileriyle 11001 portunu paylaşma.
 
@@ -21,9 +21,9 @@ Bağlantı ayarı: Live Settings → Tempo & MIDI → Control Surface: **Ableton
 
 | Devre çıkışı | Operator parametresi | API aralığındaki alt/üst kesir |
 |---|---|---|
-| LF | Osc-B Level — FM miktarı | 0.45–0.85 |
-| LH | Filter Freq | 0.55–0.90 |
-| RM | Filter Res | 0.08–0.32 |
+| Toplam aktivite (`energy`) | Osc-B Level — FM miktarı | 0.20–0.90 |
+| Sol/sağ farkı (`lr`) | Filter Freq | 0.25–0.85 |
+| Arka/ön farkı (`hindFront`) | Filter Res | 0.20–0.60 |
 
 Bu kesirler Hz veya yüzde rezonans değildir. Uygulama parametrenin Live API minimum/maksimum değerini okur. Başka synth'te uygun aralıkları yeniden seç. Eşlemeler soldan sağa doldurulur ve Apply mappings ile yerel `config/local.json` dosyasına kaydedilir. Başka bilgisayarda varsayılanları elle seç veya `config/operator-example.json` içeriğini `config/local.json` olarak kopyala; kanal ve cihaz sırası aynı olmalı.
 
@@ -54,9 +54,9 @@ Kurulum sırasında OBS kaydı alınmadı. Kurulum ekranlarını sonradan tekrar
 
 - 1.045 nöron; 17.224 yönlü kenar; 708.689 ham sinaptik temas. Kaynak verinin 880 nöronunda soma konumu var.
 - Görseldeki konumlar ölçülmüş veriden; renk/aktivite simülasyondan. Bu bir tam beyin görselleştirmesi değil.
-- Başlangıç notaları insan tarafından belirlenmiş sabit bir C minör deneme cümlesi. Devre nota yazmıyor, sesi duymuyor, müziği anlamıyor ve öğrenmiyor.
+- Sabit C minör cümle yalnız bağlantı testidir. Neural Free Run'da nota başlangıcı, perde, süre ve velocity simüle edilen devre zaman çizgisinden deterministik olarak çıkar. `Raw` kromatik ve kısıtsızdır; `Scored` insanın seçtiği müzikal kuralları uygular. Sistem sesi duymuyor, müziği anlamıyor ve öğrenmiyor.
 - Fly Lab wrapper'ı seed'li yapay uyarım kullanır; hareketli çıktı tek başına biyolojik doğruluk veya fayda kanıtı değildir.
-- Rastgele fakat istatistikleri eşleştirilmiş karşılaştırma, kayıttan oynatma ekranı, MIDI nota çıkışı, ses geri beslemesi ve öğrenme **sonraki işlerdir**.
+- Circuit, bağlantıları karıştırılmış `Shuffled`, istatistikleri eşleştirilmiş `Random` ve `Fixed` koşulları hazırdır. Üretilen MIDI + aktivite zaman çizgisi JSON olarak saklanıp yeniden kurulabilir. Ayrı görsel replay, ses geri beslemesi ve öğrenme sonraki işlerdir.
 - Neuroglancer, ilk bağlantının parçası değil. Küçük alt ağın gerçek koordinatlarını doğrudan çizmek ek kurulum istemiyor. Neuroglancer/neuVid daha kapsamlı anatomik çekim için sonra eklenebilir.
 
 ## Geliştirme
@@ -68,6 +68,7 @@ Başka Windows bilgisayarı için [kurulum betiği](scripts/install-abletonosc.p
 ## Proje hafızası
 
 - [Güncel durum ve Fable incelemesi](docs/FABLE-REVIEW-2026-09-14.md)
+- [Claude sonrası entegrasyon incelemesi](docs/INTEGRATION-REVIEW-2026-09-16.md)
 - [Test ve kurulum kaydı](docs/SETUP-RESULTS.md)
 - [Wiki dizini](docs/wiki/wiki/index.md)
 - [Sonraki oturum](docs/NEXT-SESSION.md)

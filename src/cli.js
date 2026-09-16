@@ -3,9 +3,9 @@ import path from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {createBrain,modelInfo} from './model.js';
 import {AbletonOSC} from './osc.js';
+import {quantile} from './statistics.js';
 const command=process.argv[2]??'doctor';
 const mean=v=>v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);
-const quantile=(values,q)=>{const v=[...values].sort((a,b)=>a-b),p=(v.length-1)*q,l=Math.floor(p),u=Math.ceil(p);return v[l]*(u-p)+v[u]*(p-l);};
 const correlation=(a,b)=>{const am=mean(a),bm=mean(b),top=a.reduce((s,x,i)=>s+(x-am)*(b[i]-bm),0),aa=a.reduce((s,x)=>s+(x-am)**2,0),bb=b.reduce((s,x)=>s+(x-bm)**2,0);return top/Math.sqrt(aa*bb)||0;};
 try{
   if(command==='doctor'){console.log(JSON.stringify({node:process.version,platform:process.platform,model:modelInfo,requirements:'Node only. AbletonOSC for Live output; no MIDI driver needed for parameter control.'},null,2));}

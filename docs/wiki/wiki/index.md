@@ -6,7 +6,7 @@
 
 ## Şu anki sonuç
 
-İlk uygulamayı Windows ve mevcut Live 12.4.3 ile kurmak mantıklı. İlk hedef, ölçülmüş bir sinek motor alt ağının çıkışlarıyla tek synth'in üç ses parametresini değiştirmek ve bunu ses, ekran ve kontrol günlüğüyle kaydetmek. Daha önce müzik uygulamaları var; özgün yönümüzü ses tasarımı, açık karşılaştırmalar ve sanatçı kimliği üzerinden kuracağız. 14 Eylül 2026: Çalışan Windows uygulaması ve gerçek Ableton bağlantısı artık mevcut. [Kurulum/başlangıç](../../../README.md), [Fable incelemesi](../../FABLE-REVIEW-2026-09-14.md), [yerel doğrulama](../../SETUP-RESULTS.md). İlk bağlantı MIDI yerine AbletonOSC kullanır. İlk sürüm fixed/circuit karşılaştırması ve telemetri içerir; rastgele karşılaştırma, replay, WAV/OBS kaydı ve öğrenme tamamlanmadı.
+Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run gerçek Live setinde uçtan uca geçti: devre zaman çizgisi 53 ham nota ve üç Operator otomasyonu üretti; Live konumu izlendi, klip tek tur sonunda durdu ve değerler geri geldi. Circuit, Shuffled, dağılımı eşleştirilmiş Random ve Fixed koşulları; Raw/Scored üretim; kayıtlı kompozisyonu geri kurma hazır. [Kurulum](../../../README.md), [entegrasyon incelemesi](../../INTEGRATION-REVIEW-2026-09-16.md), [yerel doğrulama](../../SETUP-RESULTS.md). Sıradaki ana işler nota zamanlamasına bağlı sinek-piyano görseli, OBS/WAV çekimi ve dinleyerek değerlendirme; öğrenme daha sonraki aşama.
 
 ## Okuma rotaları
 
@@ -18,6 +18,7 @@
 | OBS ve Ableton sesini kaydetmek | [Kayıt planı](obs-kayit-plani.md) |
 | Simülasyonun sese etkisi nasıl kurulacak? | [Teknik mimari](mimari.md) |
 | 3B, Neuroglancer ve sonradan animasyon | [Görselleştirme](gorsellestirme.md) |
+| Davulcu sinek ve olası VST ürünü | [Drum/VST yol haritası](drum-vst-yol-haritasi.md) |
 | Sonucu tekrar oynatmak / süreci kaybetmemek | [Deney ve kayıt mimarisi](deney-ve-kayit.md) |
 | Gönderilen 11 kaynaktan hangisi işe yarıyor? | [Kaynak karşılaştırması ve inceleme kapsamı](kaynak-karsilastirma.md) |
 | Yeni kaynakları nasıl bulup değerlendireceğim? | [Araştırma yöntemi](arastirma-yontemi.md) |

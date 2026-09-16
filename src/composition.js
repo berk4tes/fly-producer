@@ -1,5 +1,5 @@
 // Neural Free Run: one offline pass renders a timeline (notes, automation curve, panel activity) that
-// the server later plays back against wall clock. Every musical decision is sourced from readout.js
+// the server later plays back against Live's clip position. Every musical decision is sourced from readout.js
 // features; nothing here hashes activity into numbers.
 import {createBrain,CONDITIONS,seededRandom} from './model.js';
 import {AdaptiveReadout,FEATURE_NAMES,extractFeatures} from './readout.js';
@@ -120,7 +120,8 @@ function renderFixedTimeline({seed,drive,turn,durationMs,preRollMs}){
 
 export function renderTimeline({seed=1337,drive=.7,turn=0,durationMs=24000,preRollMs=2000,condition='circuit'}={}){
   if(!CONDITIONS.includes(condition))throw new RangeError('Unsupported condition');
-  if(!Number.isInteger(durationMs)||durationMs<=0||durationMs%FRAME_MS||preRollMs%FRAME_MS)throw new RangeError('Durations must be positive multiples of the frame length');
+  if(!Number.isInteger(seed)||!Number.isFinite(drive)||drive<0||drive>1||!Number.isFinite(turn)||Math.abs(turn)>1)throw new RangeError('Invalid seed or stimulus');
+  if(!Number.isInteger(durationMs)||durationMs<=0||durationMs>300000||durationMs%FRAME_MS||!Number.isInteger(preRollMs)||preRollMs<0||preRollMs>30000||preRollMs%FRAME_MS)throw new RangeError('Invalid duration or pre-roll frame length');
   if(condition==='random')return renderRandomTimeline({seed,drive,turn,durationMs,preRollMs});
   if(condition==='fixed')return renderFixedTimeline({seed,drive,turn,durationMs,preRollMs});
   return renderCircuitTimeline({seed,drive,turn,durationMs,preRollMs,condition});
@@ -240,6 +241,7 @@ function summarize(notes,onsets,barsTrace,chordEvents,style){
 }
 
 export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,numerator=4,targetSeconds=24,condition='circuit',style='scored',preRollMs=2000}={}){
+  if(!Number.isFinite(targetSeconds)||targetSeconds<1||targetSeconds>60)throw new RangeError('Target duration must be between 1 and 60 seconds');
   if(!Number.isFinite(tempo)||tempo<40||tempo>300)throw new RangeError('Tempo must be between 40 and 300 BPM');
   if(!Number.isInteger(numerator)||numerator<2||numerator>12)throw new RangeError('Unsupported time-signature numerator');
   if(!Number.isInteger(seed))throw new RangeError('Seed must be an integer');
@@ -301,8 +303,8 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
       start=beat; // exact onset time, no grid
       pitch=Math.round(REGISTER_BASE[level]+contourSignal[index]*24); // chromatic, no scale
     }else{
-      if(level===0&&Math.abs(beat*2-Math.round(beat*2))>.5)continue; // sparse register stays on eighths
-      start=Math.floor(beat/gridBeats)*gridBeats;
+      const grid=level===0?.5:gridBeats;
+      start=Math.floor(beat/grid)*grid; // the low register uses an eighth-note grid
       const event=chordAt(start);
       const onBeat=Math.abs(start-Math.round(start))<1e-9;
       // Pull to a chord tone on downbeats, but only when it is already a step away, so the
@@ -327,9 +329,10 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
       silent:silent.slice(first,last+1).every(Boolean),
       onsets:onsets.filter(onset=>onset.timeMs>=bar*barMs&&onset.timeMs<(bar+1)*barMs).length});
   }
+  for(const note of notes)note.duration=Math.min(note.duration,lengthBeats-note.start);
   notes.sort((a,b)=>a.start-b.start||a.pitch-b.pitch);
   return {seed,condition,style,drive,turn,tempo,numerator,bars,lengthBeats,durationSeconds:lengthBeats*60/tempo,key:style==='raw'?'none (chromatic)':'C minor',notes,barsTrace,onsets,chordEvents:style==='raw'?[]:chordEvents,statistics:summarize(notes,onsets,barsTrace,chordEvents,style),timeline,
     method:style==='raw'
-      ?'Offline neural readout with no musical constraints. Triggers: onset detector on spike delta at their exact times. Pitch: chromatic, from normalized left/right balance. Register: normalized energy. No scale, no grid, no chords, no bass.'
-      :'Offline neural readout inside a human-authored C minor pitch and timing system. Triggers: onset detector on spike delta; velocity: spike density; register: normalized energy with hysteresis; chord degree: rank-mapped hind/front balance, changing on beat boundaries with a minimum dwell so chord lengths vary; inversion: rank-mapped left/right balance; melodic contour: a stepwise walk toward a height set by the left/right balance, pulled to chord tones on downbeats. Automation and panel activity come from the same pass.'};
+      ?'Offline readout without a musical scale, timing grid, chords or bass. Triggers: an engineered onset detector on spike delta. Chromatic pitch: raw left/right balance through fixed calibration windows and offline forward/backward smoothing. Register: normalized energy. Velocity, duration and synth ranges remain human-designed mappings. Random/fixed conditions are synthetic baselines.'
+      :'Offline readout inside a human-authored C minor pitch and timing system. Triggers: onset detector on spike delta; velocity: onset strength; register: normalized energy with hysteresis; chord degree: span-averaged, smoothed hind/front balance through a fixed calibration window; inversion: calibrated left/right contour; melody: a stepwise walk following raw left/right balance, pulled toward nearby chord tones on beats. Automation and panel activity come from the same saved pass. Random/fixed conditions are synthetic baselines.'};
 }

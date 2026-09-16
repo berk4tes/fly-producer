@@ -15,3 +15,7 @@ Karpathy'nin ham kaynak, sentez ve bakım katmanlarından esinlenen bağlantıl�
 ## 2026-09-14 — İlk çalışan prototip
 
 Fable incelemesi işlendi; ilk kontrol yolu OSC, motor değişmeden JS oldu. Sabitlenen alt ağ ve lisanslar vendor altında korundu. AbletonOSC kuruldu, Live 12.4.3 ile Operator parametreleri test edildi. Gerçek aktivite + komut + geri okuma günlüğü ve 3B panel çalıştı. Kullanıcı UR12 kartının yanında olmadığını belirtti. OBS/WAV yakalama ve ilk video hâlâ yapılacak. Bu depo içindeki wiki güncel kopyadır; önceki outputs arşivi tarihsel olarak korunur.
+
+## 2026-09-16 — Neural Free Run kabul testi
+
+Claude'un eklediği Neural Free Run ve kontrol koşulları incelendi. Oynatma Live'ın gerçek klip konumuna bağlandı, tam MIDI geri okuma denetimi ve kayıtlı kompozisyonu geri kurma eklendi. Eski Raw kayıtlarındaki yanlış akor metadatası temizlendi. Gerçek Live testinde desteklenmeyen `is_triggered` listener'ı bulundu; sorgu tabanlı klip takibiyle düzeltildi. Circuit + Raw + seed 1337 take'i 53 nota ve üç Operator otomasyonuyla tek tur geçti, otomatik durdu ve değerleri geri yükledi. Nota zamanlamasına bağlı sinek-piyano görseli ile davul/jungle VST yol haritası wikiye eklendi.

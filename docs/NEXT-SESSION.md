@@ -1,14 +1,17 @@
 # Sonraki oturum
 
-Önce README'deki hazır seti ve uygulamayı aç. Sonra ilk yaratıcı denemeyi kaydet.
+Neural Free Run gerçek Live setinde doğrulandı. Sıradaki oturumun odağı nota zamanlamasına bağlı görsel ve ilk yaratıcı kayıttır.
 
 - [ ] OBS'de 30 saniyelik ekran + ses kaydı alıp geri dinle. Realtek ASIO çıkışının yakalandığını varsayma.
-- [ ] Aynı ses düzeyi ve notalarla fixed/circuit denemelerini kaydet. Ses için Live Resampling/WAV kullan.
+- [ ] Aynı seed ve ayarlarla circuit/shuffled/random denemelerini kaydet. Ses için Live Resampling/WAV kullan.
 - [ ] Filtre ve FM aralıklarını kulağınla ayarla; istenen müzik tarzına göre melodiyi kendin değiştir.
 - [ ] İlk 15–30 saniyelik İngilizce Reel'i kur: önce duyulur sonuç, sonra tek cümle mekanizma, en sonda merak sorusu.
 - [ ] Seslerde duyulur fayda yoksa parametre aralıklarını ve eşlemeyi iyileştir. Aktivite animasyonunu müzikal başarı kanıtı sayma.
-- [ ] Rastgele kontrolü devre kontrolüyle benzer dağılım ve değişim hızında üret; adil üçüncü karşılaştırmayı ekle. Mevcut fixed kontrol yalnız bir başlangıç karşılaştırmasıdır.
-- [ ] JSONL'den görsel replay ekranı ekle; yeniden çekilen görüntüye “activity replay” etiketi koy.
+- [x] İstatistikleri eşleştirilmiş Random ve bağlantıları karıştırılmış Shuffled kontrollerini ekle.
+- [x] Nota ve otomasyonu aynı kaydedilmiş zaman çizgisinden Live konumuna göre oynat; kayıtlı kompozisyonu geri kur.
+- [ ] MIDI notalarını görsel olaylara çevir: doğru tuş, doğru başlangıç, doğru süre; çakışan notalarda bacak ataması.
+- [ ] Rig'li sinek karakter ve piyano sahnesini oluştur; önce nötr test rig'iyle zamanlamayı kanıtla, sonra estetik modeli bağla.
+- [ ] Ayrı “Activity replay” görünümü ve kamera kontrolü ekle.
 
 Araştırma sınırı: bu adımlar için tam beyin indirmek, GPU/WSL kurmak veya kur yapma devresine geçmek gerekmiyor. Yeni araştırmayı ortaya çıkan somut sorulara göre aç.
 
