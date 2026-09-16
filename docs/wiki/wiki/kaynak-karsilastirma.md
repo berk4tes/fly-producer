@@ -50,6 +50,7 @@ Fly Lab'ın “hazır extension” yolu bir tarayıcı eklentisini Windows'a tak
 | Ableton / MIDI | [S25 Remote](sources/S25.md), [S26 loopMIDI](sources/S26.md), [S28 Extensions](sources/S28.md), [S29 Web MIDI](sources/S29.md), [S32 ses yönlendirme](sources/S32.md) | Beta gerektirmeyen kontrol ve Windows sesi |
 | Bilgi mimarisi | [S27 Karpathy](sources/S27.md) | Ham malzeme, sentez ve bakım katmanları |
 | Yardımcı bağlam | [S30 ikincil IG haberi](sources/S30.md), [S31 transkript](sources/S31.md) | Birincil kaynağa dönülecek iddialar ve anlatı analizi |
+| Yeni 3B görsel araştırması | [S35 Reddit tartışmaları](sources/S35.md), [S36 EPFL fly-svg-maker](sources/S36.md), [S37 viral tarayıcı demoları](sources/S37.md) | Sosyal anlatıyı teknik kanıttan ayırma; Three.js + NeuroMechFly canlı sahnesini seçme |
 
 ## Neyi yapmadık?
 

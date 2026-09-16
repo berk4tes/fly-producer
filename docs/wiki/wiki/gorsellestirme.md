@@ -32,50 +32,54 @@ Eon'un kendi sistemi için araç zinciri kesin: beden [NeuroMechFly](https://neu
 
 Bu, viral sahnelerin önemli noktasını açıklıyor: beyin modeli karar veya düşük boyutlu kontrol sinyali üretiyor; 3B motor bu sinyali inandırıcı bedensel harekete çeviriyor. Piyano tuşuna erişme, bacağın bükülmesi, temas ve kamera ışığı ayrıca tasarlanıyor. Görsel motor kullanmak deneyi sahte yapmaz; hangi kısmın sinir modelinden, hangi kısmın hareket kontrolcüsünden geldiğini doğru adlandırmak gerekir.
 
-## Seçilen yol: Ableton kaydı + Blender replay
+## Seçilen yol: Three.js canlı sahne + isteğe bağlı Blender render
 
-Reels için en kısa ve kontrol edilebilir yol, mevcut tarayıcı çizimini cilalamak yerine seçilen take'i Blender'da yeniden çizmek. Blender ücretsizdir, Python ile otomatik keyframe ekleyebilir ve altı bacak için inverse kinematics (IK) kurabilir. Canlı olmak zorunda değildir; Live'a yazılan aynı performans dosyasını kullanacağı için nota ve görüntü yine aynı kaynağa dayanır.
+16 Eylül'de ek kaynak incelemesi önceki Blender önceliğini değiştirdi. EPFL'nin resmî [fly-svg-maker](sources/S36.md) projesi, NeuroMechFly bedenini tarayıcıda Three.js ile çiziyor; gövdenin kinematik ağacını, forward/inverse kinematics kodunu ve lisanslı STL mesh'lerini birlikte sağlıyor. Güncel viral sinek demolarının bir bölümü de açıkça tarayıcı + Three.js + WebGPU kullandığını belirtiyor; bu gözlem [S37](sources/S37.md) kartında sınırlarıyla kaydedildi. Paylaşılan belirli döner/DJ/squat videolarının motoru ise doğrulanmış değil.
+
+Bu nedenle ana yayın ve canlı demo yolu, mevcut `127.0.0.1:4318` arayüzünü gerçek 3B sahneye dönüştürmek. Var olan 2B görünüm zamanlama/debug modu olarak korunacak. İlk sürümde kararlı Three.js WebGL renderer kullanılacak; deneysel WebGPU renderer ancak ölçüm ve uyumluluk testi sonrası değerlendirilecek. Blender yalnız seçilmiş bir take için daha sinematik yakın plan gerekirse aynı olay kaydını yeniden çizen ikinci araç olacak.
 
 ```text
 sinir simülasyonu → pitch/start/duration/velocity + aktivite günlüğü
                   ├→ AbletonOSC → Live/Operator → WAV
-                  └→ performans.json → Blender rig + piyano → video
-                                                WAV + video → kurgu
+                  └→ canlı performans durumu → Three.js sahne
+                                           ├→ NeuroMechFly mesh + JS IK
+                                           ├→ ayrı piyano tuşları
+                                           └→ OBS → video
+
+seçilmiş take → performans.json → isteğe bağlı Blender replay
 ```
 
-Nota başlangıcı beat cinsindeyse 30 FPS bir sahnede temas karesi şu şekilde hesaplanır:
+Nota başlangıcı beat cinsindeyse canlı sahne temas zamanını Live'ın gerçek `playing_position` değerinden alır. Offline Blender replay gerekirse 30 FPS temas karesi şöyle hesaplanır:
 
 ```text
 frame = round(startBeat × 60 / BPM × FPS)
 releaseFrame = round((startBeat + durationBeat) × 60 / BPM × FPS)
 ```
 
-Blender sahnesinde uygulanacak sıra:
+Three.js sahnesinde uygulanacak sıra:
 
-1. NeuroMechFly mesh'leri veya ticari kullanım izni açıkça uygun başka bir rig'li Drosophila modeli seçilir. Kaynak, sürüm ve lisans kaydedilir.
-2. Gövde root kemiği ile altı bacağın eklem zincirleri kurulur. Her bacak ucuna ayrı IK hedefi eklenir.
+1. `fly-svg-maker` içindeki NeuroMechFly model tanımı, STL mesh'leri ve gerekli FK/IK parçaları sabit bir commit'ten alınır; MIT ve Apache-2.0 bildirimleri korunur.
+2. Gövde root'u ile altı bacağın eklem zincirleri Three.js sahnesine yüklenir. Her bacak ucuna ayrı IK hedefi bağlanır.
 3. Her piyano tuşu ayrı nesne olur ve MIDI numarasıyla adlandırılır: `KEY_060`, `KEY_061` gibi.
-4. Mevcut uygulama seçilen take için tempo, ölçü başlangıcı, notalar, aktivite örnekleri ve bacak atamalarını tek JSON dosyasına aktarır.
-5. Blender Python betiği JSON'u okur; yaklaşma, temas ve bırakma keyframe'lerini üretir. Tuş da aynı temas karesinde aşağı iner.
+4. Mevcut uygulamadaki Live klip konumu, aktif notalar ve bacak atamaları aynı tarayıcı durumundan sahneye verilir. Ses analiziyle nota tahmini yapılmaz.
+5. IK hedefi nota başlangıcından hemen önce ilgili tuşa yaklaşır; `start` anında ayağın ve tuşun teması başlar; `duration` sonunda ikisi birlikte bırakılır.
 6. Geniş akorlarda gövde erişilebilir bölgeye kaydırılır. Aynı bacağı çakışan iki notaya göndermemek için atama önceden çözülür.
-7. 1080×1920 kamera, sahne ışığı, depth of field ve 30/60 FPS ayarlanır. İlk kontrol render'ı düşük örneklemeyle alınır.
-8. Video WAV ile aynı sıfır noktasından kurguya girer. Sonradan çizildiyse videoda küçük biçimde `Activity replay` denir.
-
-Bu Windows kurulumunda 16 Eylül kontrolünde Blender bulunmadı. Kurulum, model seçimi ve lisans kontrolü 3B uygulamanın ilk somut adımı olacak.
+7. 1080×1920 kamera, PBR malzemeler, gölge, stüdyo ışığı ve sade HUD eklenir. İlk kabul testi güzellikten önce nota/temas eşleşmesidir.
+8. `Live` ve `Replay` modları ekranda ayrılır. Offline yeniden çizilen görüntü kullanılırsa videoda `Activity replay` denir.
 
 ## Alternatif 3B yollar
 
 | Araç | Güçlü yanı | Eksisi | Bu proje için yeri |
 |---|---|---|---|
-| Blender | Ücretsiz, sinematik ışık/render, Python ile kesin kare üretimi | Canlı sahne bağlantısı ek iş; render süresi var | İlk kaliteli Reels için önerilen yol |
+| Three.js + NeuroMechFly varlıkları | Mevcut web paneline doğrudan bağlanır; resmî JS FK/IK ve gerçek sinek mesh'i var | Sahne ışığı, piyano ve performans cilası bize ait | Ana canlı ve Reels yolu |
+| Blender | Ücretsiz, sinematik ışık/render, Python ile kesin kare üretimi | Ayrı rig/aktarım ve render süresi | Gerekirse seçilmiş take için sinematik ikinci aşama |
 | Unity + Animation Rigging | WebSocket ile canlı veri, IK ve etkileşimli kamera | Proje/asset/rig kurulumu Blender replay'den büyük | Canlı yayın veya indirilebilir uygulama sonrası |
 | Unreal + Control Rig | En yüksek gerçek zamanlı görsel kalite, güçlü full-body IK | Kurulum ve donanım yükü daha yüksek | Sinematik seri büyürse |
-| Three.js/Babylon.js | Mevcut Node/web paneline en kolay bağlanır | Kaliteli model, PBR ışık ve rig yine hazırlanmalı | Canlı debug ve tarayıcı demosu |
 | NeuroMechFly + MuJoCo | Anatomik, eklemli fizik gövdesi ve gerçek temas kuvvetleri | Piyano davranışının kontrolcüsü hazır değil; görünüm sinematik değil | Bilimsel/fizik temelli ikinci sürüm |
 
 Unity'nin resmî Animation Rigging paketi, hedefleme ve dünya etkileşimi için IK constraint'leri sağlıyor. Unreal'ın resmî Control Rig ve Full Body IK sistemi de rig'i oyun motoru içinde prosedürel olarak sürmeye uygun. MuJoCo tarafında NeuroMechFly'ın masaüstü viewer'ı ve video renderer'ı hazır; fakat “piyano çal” motor programını bizim tasarlamamız gerekiyor.
 
-İlk 3B kabul ölçütü görüntünün güzelliği değil, şu dört eşleşmedir: doğru MIDI perdesi, doğru temas karesi, nota süresi boyunca basılı tuş ve bırakmada temasın bitmesi. Bunlar geçtikten sonra gövde salınımı, anten, kanat, kulaklık, synth/piyano prop'ları ve kamera hareketi eklenir.
+İlk 3B kabul ölçütü görüntünün güzelliği değil, şu dört eşleşmedir: doğru MIDI perdesi, doğru temas anı, nota süresi boyunca basılı tuş ve bırakmada temasın bitmesi. Akorlarda en çok altı eşzamanlı hedefin çakışmadan çözülmesi de test edilir. Bunlar geçtikten sonra gövde salınımı, anten, kanat, kulaklık, synth/piyano prop'ları ve kamera hareketi eklenir.
 
 ## İncelenen projelerden ne alınabilir?
 
@@ -121,7 +125,8 @@ MaleCNS’nin SWC iskeletleri 8 nm biriminde, precomputed iskeletleri 1 nm birim
 | Gerçek soma konumlarını 3B nokta bulutu yapmak | Orta | İlk ses testinden sonra |
 | Atlas geometrisini aynı ID’lerle canlı renklendirmek | Orta–yüksek | Hayır |
 | Tam anatomiyi yüksek kare hızında OBS ile çizmek | Donanıma bağlı, daha yüksek | Hayır |
-| 3B sinek bedenini fizikle ve nöronlarla sürmek | Ayrı büyük çalışma | Müzik projesi için gerekmiyor |
+| 3B sineği kinematik olarak nota olaylarıyla sürmek | Orta | Evet; seçilen ana görsel yol |
+| 3B sinek bedenini MuJoCo fiziğiyle sürmek | Ayrı büyük çalışma | İlk video için gerekmiyor |
 
 Bu seviyeler mühendislik tahmini; kurulum süresi taahhüdü değildir. Sayısal darboğaz GPU’da olabilir; Ableton eklentileri, OBS encoder’ı ve 3B sahne birlikte ölçülür.
 
@@ -148,4 +153,4 @@ Uygulama sırası:
 5. Rig'li sinek modelini aynı kemik hedeflerine bağla. Gövde dönüşü, kanat titreşimi ve göz hareketi ikincil animasyon olsun; nota doğruluğunu değiştirmesin.
 6. OBS için 1080×1920 kamera, okunur büyük tuşlar ve en fazla birkaç bilgi etiketi hazırla. Canlı mod ve kaydedilmiş take yeniden çizimi ayrı etiketlensin.
 
-İlk görsel sürüm web panelinde Three.js veya benzer bir renderer ile yapılabilir. Daha sinematik sonuç gerekirse aynı olay dosyası Blender'a aktarılır; Blender animasyonu canlı değildir ama doğru notaları kare zamanlarına dönüştürerek daha iyi ışık, gölge ve karakter rig'i verir. Reels için önerilen yol: web sahnesiyle senkronu kanıtla, seçilen take'i Blender'da yüksek kaliteli yeniden çiz ve “Activity replay” olarak etiketle.
+İlk yayın görseli web panelinde Three.js ile yapılacak. Daha sinematik sonuç gerekirse aynı olay dosyası Blender'a aktarılabilir; Blender animasyonu canlı değildir ama doğru notaları kare zamanlarına dönüştürebilir. Reels için ana yol: Three.js sahnesinde senkronu kanıtla, Live performansını ve 3B karakteri tek OBS kaydında göster. Offline render kullanılırsa “Activity replay” olarak etiketle.

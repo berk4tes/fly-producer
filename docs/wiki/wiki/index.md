@@ -6,7 +6,7 @@
 
 ## Şu anki sonuç
 
-Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run gerçek Live setinde uçtan uca geçti: devre zaman çizgisi 53 ham nota ve üç Operator otomasyonu üretti; Live konumu izlendi, klip tek tur sonunda durdu ve değerler geri geldi. Circuit, Shuffled, dağılımı eşleştirilmiş Random ve Fixed koşulları; Raw/Scored üretim; kayıtlı kompozisyonu geri kurma hazır. [Kurulum](../../../README.md), [entegrasyon incelemesi](../../INTEGRATION-REVIEW-2026-09-16.md), [yerel doğrulama](../../SETUP-RESULTS.md). Sıradaki ana işler nota zamanlamasına bağlı sinek-piyano görseli, OBS/WAV çekimi ve dinleyerek değerlendirme; öğrenme daha sonraki aşama.
+Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run gerçek Live setinde uçtan uca geçti: devre zaman çizgisi 53 ham nota ve üç Operator otomasyonu üretti; Live konumu izlendi, klip tek tur sonunda durdu ve değerler geri geldi. Circuit, Shuffled, dağılımı eşleştirilmiş Random ve Fixed koşulları; Raw/Scored üretim; kayıtlı kompozisyonu geri kurma hazır. [Kurulum](../../../README.md), [entegrasyon incelemesi](../../INTEGRATION-REVIEW-2026-09-16.md), [yerel doğrulama](../../SETUP-RESULTS.md). 2B sinek-piyano görünümü nota senkronunu doğruladı. Sıradaki ana iş, resmî NeuroMechFly varlıklarını ve JS kinematiğini kullanan canlı Three.js sahne; ardından OBS/WAV çekimi ve dinleyerek değerlendirme. Öğrenme daha sonraki aşama.
 
 ## Okuma rotaları
 
