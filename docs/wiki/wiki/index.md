@@ -40,3 +40,4 @@ Kaynak kartları, kapsam ve kanıt türünü birlikte tutar. Makale iddiası, ko
 - [Dosya bazında kod inceleme kapsamı](kod-inceleme-kapsami.md)
 - [Ek kaynak manifesti](../raw/source-additions-2026-09-13.json)
 - [Dosya ve bağlantı doğrulaması](dogrulama.md)
+- [Fable için 3B uygulama devir notu](../../FABLE-3D-HANDOFF-2026-09-16.md)
