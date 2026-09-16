@@ -25,3 +25,7 @@ Yeni kanıtla karar değişirse ilgili satıra tarih ekle ve [log](log.md) için
 ## 14 Eylül 2026 — Uygulanan güncelleme
 
 Önceki MIDI CC başlangıç önerisi değiştirildi: Windows, Node.js, değişmeden alınmış Fly Lab çekirdeği ve AbletonOSC kullanıldı. Beta veya sanal MIDI sürücüsü gerekmiyor. Gerçek üç parametre testi geçti. Operator seti Suite gerektirir; köprü başka synth ile normal Live sürümlerinde de kullanılabilir. UR12 şu anda yok. Detaylar: [Fable incelemesi](../../FABLE-REVIEW-2026-09-14.md), [yerel sonuçlar](../../SETUP-RESULTS.md), [S33](sources/S33-abletonosc.md), [S34](sources/S34-windows-midi.md).
+
+## 16 Eylül 2026 — Reels için 3B üretim kararı
+
+Mevcut 2B sinek-piyano görünümü zamanlama doğrulama aracı olarak kalacak; yayın görseli sayılmayacak. İlk kaliteli Reels için seçilen take'in aynı nota/aktivite dosyasını Blender'a aktararak altı bacaklı IK rig ve ayrı piyano tuşlarıyla kare-kesin replay üretmek önerildi. Canlı Unity/Unreal istemcisi sonraki aşamaya bırakıldı. NeuroMechFly + MuJoCo, anatomik fizik tabanlı ikinci sürüm adayıdır; piyano davranışı hazır gelmediği için ilk video yolunu bloklamaz. [3B iş akışı](gorsellestirme.md#seçilen-yol-ableton-kaydı--blender-replay).

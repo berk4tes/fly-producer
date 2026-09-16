@@ -17,6 +17,66 @@
 
 Anatomik bir yüzeyin müziğe göre parlaması tek başına nöron simülasyonu değildir. Nöron kimliklerinin karşılığı varsa gerçek model etkinliğini renklendirebiliriz. Kimlikler eşleşmiyorsa resmi yalnız temsili olarak sunarız.
 
+## 16 Eylül: Viral 3B sinek görüntüleri neyle yapılıyor?
+
+Paylaşılan `meliwat.lifts` videoları son ürünü gösteriyor fakat gönderi açıklaması yalnız “Comment ‘fly’ to learn how” diyor; halka açık açıklamada motor, depo veya proje dosyası belirtilmiyor. Bu nedenle tek bir kareden “kesin Blender”, “kesin Unity” veya “kesin MuJoCo” demek mümkün değil.
+
+İki görüntüde doğrulanabilen ayrım şu:
+
+| Görüntü | Güvenle söylenebilen | En olası üretim sınıfı |
+|---|---|---|
+| Sineğin bench üzerinde split squat yapması | Eklemli 3B gövde, sahne nesneleri ve prosedürel/önceden hazırlanmış hareket var | NeuroMechFly/MuJoCo benzeri fizik gövdesi veya aynı tür rig'in bir oyun motorunda oynatılması |
+| Kulaklıklı sineğin DJ deck kullanması | Özel aksesuarlar, ışıklandırma, deck varlıkları ve ayrı HUD katmanı var | Three.js/Unity/Unreal gibi gerçek zamanlı bir istemci ya da Blender'da render edilip web arayüzüyle birleştirilen sahne |
+
+Eon'un kendi sistemi için araç zinciri kesin: beden [NeuroMechFly](https://neuromechfly.org/) ve fizik motoru MuJoCo; model, micro-CT tabanlı 3B mesh ile 87 bağımsız eklem kullanıyor. Beyin ve beden 15 ms aralıklarla senkronlanıyor. Eon ayrıca sinir çıkışlarının doğrudan bütün eklemleri sürmediğini; seçilmiş descending-neuron sinyallerinin elle belirlenmiş eşlemeler ve alt seviye hareket kontrolcüleri üzerinden eklem torku veya yörüngesine çevrildiğini açıklıyor. Kaynak: [S03](sources/S03.md).
+
+Bu, viral sahnelerin önemli noktasını açıklıyor: beyin modeli karar veya düşük boyutlu kontrol sinyali üretiyor; 3B motor bu sinyali inandırıcı bedensel harekete çeviriyor. Piyano tuşuna erişme, bacağın bükülmesi, temas ve kamera ışığı ayrıca tasarlanıyor. Görsel motor kullanmak deneyi sahte yapmaz; hangi kısmın sinir modelinden, hangi kısmın hareket kontrolcüsünden geldiğini doğru adlandırmak gerekir.
+
+## Seçilen yol: Ableton kaydı + Blender replay
+
+Reels için en kısa ve kontrol edilebilir yol, mevcut tarayıcı çizimini cilalamak yerine seçilen take'i Blender'da yeniden çizmek. Blender ücretsizdir, Python ile otomatik keyframe ekleyebilir ve altı bacak için inverse kinematics (IK) kurabilir. Canlı olmak zorunda değildir; Live'a yazılan aynı performans dosyasını kullanacağı için nota ve görüntü yine aynı kaynağa dayanır.
+
+```text
+sinir simülasyonu → pitch/start/duration/velocity + aktivite günlüğü
+                  ├→ AbletonOSC → Live/Operator → WAV
+                  └→ performans.json → Blender rig + piyano → video
+                                                WAV + video → kurgu
+```
+
+Nota başlangıcı beat cinsindeyse 30 FPS bir sahnede temas karesi şu şekilde hesaplanır:
+
+```text
+frame = round(startBeat × 60 / BPM × FPS)
+releaseFrame = round((startBeat + durationBeat) × 60 / BPM × FPS)
+```
+
+Blender sahnesinde uygulanacak sıra:
+
+1. NeuroMechFly mesh'leri veya ticari kullanım izni açıkça uygun başka bir rig'li Drosophila modeli seçilir. Kaynak, sürüm ve lisans kaydedilir.
+2. Gövde root kemiği ile altı bacağın eklem zincirleri kurulur. Her bacak ucuna ayrı IK hedefi eklenir.
+3. Her piyano tuşu ayrı nesne olur ve MIDI numarasıyla adlandırılır: `KEY_060`, `KEY_061` gibi.
+4. Mevcut uygulama seçilen take için tempo, ölçü başlangıcı, notalar, aktivite örnekleri ve bacak atamalarını tek JSON dosyasına aktarır.
+5. Blender Python betiği JSON'u okur; yaklaşma, temas ve bırakma keyframe'lerini üretir. Tuş da aynı temas karesinde aşağı iner.
+6. Geniş akorlarda gövde erişilebilir bölgeye kaydırılır. Aynı bacağı çakışan iki notaya göndermemek için atama önceden çözülür.
+7. 1080×1920 kamera, sahne ışığı, depth of field ve 30/60 FPS ayarlanır. İlk kontrol render'ı düşük örneklemeyle alınır.
+8. Video WAV ile aynı sıfır noktasından kurguya girer. Sonradan çizildiyse videoda küçük biçimde `Activity replay` denir.
+
+Bu Windows kurulumunda 16 Eylül kontrolünde Blender bulunmadı. Kurulum, model seçimi ve lisans kontrolü 3B uygulamanın ilk somut adımı olacak.
+
+## Alternatif 3B yollar
+
+| Araç | Güçlü yanı | Eksisi | Bu proje için yeri |
+|---|---|---|---|
+| Blender | Ücretsiz, sinematik ışık/render, Python ile kesin kare üretimi | Canlı sahne bağlantısı ek iş; render süresi var | İlk kaliteli Reels için önerilen yol |
+| Unity + Animation Rigging | WebSocket ile canlı veri, IK ve etkileşimli kamera | Proje/asset/rig kurulumu Blender replay'den büyük | Canlı yayın veya indirilebilir uygulama sonrası |
+| Unreal + Control Rig | En yüksek gerçek zamanlı görsel kalite, güçlü full-body IK | Kurulum ve donanım yükü daha yüksek | Sinematik seri büyürse |
+| Three.js/Babylon.js | Mevcut Node/web paneline en kolay bağlanır | Kaliteli model, PBR ışık ve rig yine hazırlanmalı | Canlı debug ve tarayıcı demosu |
+| NeuroMechFly + MuJoCo | Anatomik, eklemli fizik gövdesi ve gerçek temas kuvvetleri | Piyano davranışının kontrolcüsü hazır değil; görünüm sinematik değil | Bilimsel/fizik temelli ikinci sürüm |
+
+Unity'nin resmî Animation Rigging paketi, hedefleme ve dünya etkileşimi için IK constraint'leri sağlıyor. Unreal'ın resmî Control Rig ve Full Body IK sistemi de rig'i oyun motoru içinde prosedürel olarak sürmeye uygun. MuJoCo tarafında NeuroMechFly'ın masaüstü viewer'ı ve video renderer'ı hazır; fakat “piyano çal” motor programını bizim tasarlamamız gerekiyor.
+
+İlk 3B kabul ölçütü görüntünün güzelliği değil, şu dört eşleşmedir: doğru MIDI perdesi, doğru temas karesi, nota süresi boyunca basılı tuş ve bırakmada temasın bitmesi. Bunlar geçtikten sonra gövde salınımı, anten, kanat, kulaklık, synth/piyano prop'ları ve kamera hareketi eklenir.
+
 ## İncelenen projelerden ne alınabilir?
 
 **Fly Brain Atlas:** bölge ve hücre geometrileri, veri kökeni kaydı, seçme/izole etme yaklaşımı. Uygulamadaki 1.712 iskelet tam nüfus değildir. Yaklaşık 125 MB bölge geometrisini her performansta yüklemek zorunda değiliz; seçilmiş bölgeler veya sadeleştirilmiş çizimler kullanılabilir. Kaynak: [README ve provenance](sources/S09.md).
