@@ -147,6 +147,7 @@ export function createFlyScene(canvas,{model,vertices}){
     requestRender();
   }
   function setBodyY(y){body.position.y=y;target.y=center.y+y;requestRender();}
+  function setBodyZ(z){body.position.z=z;target.z=center.z+z;requestRender();}
   // Colour each leg's tarsus segments so the key colours read as a legend on the body itself.
   function tintLegs(legColors){
     for(const [leg,hex] of Object.entries(legColors))for(let i=1;i<=5;i++){const mesh=meshes[`${leg}_tarsus${i}`];if(mesh)mesh.material.color.setHex(hex);}
@@ -161,5 +162,5 @@ export function createFlyScene(canvas,{model,vertices}){
     for(const mesh of Object.values(meshes)){mesh.geometry.dispose();mesh.material.dispose();}
     renderer.dispose();
   }
-  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,tintLegs,frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
+  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,setBodyZ,tintLegs,frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
 }

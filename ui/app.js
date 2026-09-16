@@ -153,46 +153,93 @@ function drawFlyPerformance(){
 }
 requestAnimationFrame(drawFlyPerformance);
 
-// ---- 3D kinematic view. The 2D timing view above stays untouched and keeps running as the
-// acceptance/debug tool; it also owns the active-note status text both views share. Milestone 2:
-// keys press and release from the same Live-following time the 2D view reads, coloured by the leg
-// assigned to each note, and the body slides along the keyboard. Legs stay in the neutral pose.
+// ---- 3D kinematic view. This is the main performance view. The 2D timing view above stays untouched
+// as the acceptance/debug tool. Everything below follows the same prepared notes and the same Live clip
+// position: keys press exactly while their notes sound, each note's assigned leg travels to its key,
+// touches down at the note start, holds for the duration and lifts at the end, and the body slides along
+// the keyboard. Legs are posed every frame by the vendored EPFL inverse kinematics. This is a kinematic
+// visualization of a human-designed mapping; no physics is simulated and no note is decided here.
 // A failed 3D load falls back to the 2D view without touching the rest of the panel.
 const stageHost=$('stage'),viewSelect=$('performance-view'),sceneDebug=$('scene-debug');let scene3d=null;
 function applyView(){const show3d=viewSelect.value==='3d'&&!!scene3d;stageHost.classList.toggle('show-2d',!show3d);if(show3d)scene3d.requestRender();}
 viewSelect.onchange=applyView;
 (async()=>{
   try{
-    const [{loadFlyModel,createFlyScene},{createKeyboard3d,KEY},{planBody,evalBody,assignLegs,LEG_COLORS,NO_LEG_COLOR}]=await Promise.all([import('./scene3d.js'),import('./keyboard3d.js'),import('./assignment.js')]);
+    const [{loadFlyModel,createFlyScene},{createKeyboard3d,KEY},{planBody,evalBody,assignLegs,LEGS,LEG_COLORS,NO_LEG_COLOR},{createLegDriver,buildLegSchedule,legTargetAt,LEG_MOTION}]=
+      await Promise.all([import('./scene3d.js'),import('./keyboard3d.js'),import('./assignment.js'),import('./legmotion.js')]);
     const assets=await loadFlyModel('/vendor/neuromechfly');
-    scene3d=createFlyScene($('stage3d'),assets);scene3d.tintLegs(LEG_COLORS);window.flyScene=scene3d;
+    scene3d=createFlyScene($('stage3d'),assets);scene3d.tintLegs(LEG_COLORS);scene3d.setBodyZ(LEG_MOTION.bodyZ);window.flyScene=scene3d;
+    const driver=createLegDriver(assets.model,assets.vertices);scene3d.setPose(driver.pose);
     const modelLine=`FK self-test ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
     sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;
-    let performance3d=null,seenNotes=null,lastSignature='';
-    // Console hook for checking the 3D view without Live: load a take's notes and scrub time.
-    // Example: flyPerformanceDebug.load(notes,120); flyPerformanceDebug.time=3.5; (null returns to Live time)
-    const flyDebug={time:null,load(notes,tempo=120){performanceNotes=notes;performanceClip={tempo};}};
+    viewSelect.options[0].disabled=false;viewSelect.value='3d';
+
+    let performance3d=null,seenNotes=null,atRest=false,lastKeys='',lastDebug=0;
+    // Console hook for checking the 3D view without Live.
+    //   flyPerformanceDebug.load(notes,120)  load notes     flyPerformanceDebug.play()  run them on a local clock
+    //   flyPerformanceDebug.time=3.5         freeze at 3.5 s flyPerformanceDebug.stop()  back to Live's clock
+    const flyDebug={time:null,playing:false,startedAt:0,from:0,
+      load(notes,tempo=120){performanceNotes=notes;performanceClip={tempo};},
+      play(from=0){this.time=null;this.from=from;this.startedAt=performance.now();this.playing=true;},
+      stop(){this.time=null;this.playing=false;}};
     window.flyPerformanceDebug=flyDebug;
+
+    // Live's clip position reaches the panel in 50 ms frames. Between frames the view extrapolates at real
+    // speed (at most 120 ms ahead), so feet move smoothly instead of stepping 20 times a second.
+    const liveClock={value:null,arrival:0};
+    function currentTime(){
+      if(flyDebug.time!==null)return flyDebug.time;
+      if(flyDebug.playing){
+        const t=flyDebug.from+(performance.now()-flyDebug.startedAt)/1000;
+        if(performance3d&&t>performance3d.lastEnd+1)flyDebug.stop();else return t;
+      }
+      if(!(state?.playback&&state.playbackPhase==='playing')){liveClock.value=null;return null;}
+      const now=performance.now();
+      if(state.state.time!==liveClock.value){liveClock.value=state.state.time;liveClock.arrival=now;}
+      return liveClock.value+Math.min(.12,(now-liveClock.arrival)/1000);
+    }
+
     function syncPerformance(){
       if(seenNotes===performanceNotes)return;
-      seenNotes=performanceNotes;lastSignature='';
-      if(!performanceNotes.length||!performanceClip){performance3d=null;scene3d.clearKeyboard();scene3d.setBodyY(0);sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;return;}
+      seenNotes=performanceNotes;lastKeys='';atRest=false;
+      if(!performanceNotes.length||!performanceClip){performance3d=null;scene3d.clearKeyboard();sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;return;}
       const keyboard=createKeyboard3d(performanceNotes),tempo=performanceClip.tempo;
       const plan=planBody(performanceNotes,tempo,keyboard),assignment=assignLegs(performanceNotes,tempo,keyboard,plan);
-      performance3d={tempo,plan,legs:new Map(performanceNotes.map((note,index)=>[note,assignment.legs[index].leg]))};
+      const schedule=buildLegSchedule(performanceNotes,tempo,keyboard,assignment);
+      performance3d={tempo,plan,schedule,legs:new Map(performanceNotes.map((note,index)=>[note,assignment.legs[index].leg])),
+        stats:assignment.stats,keyCount:keyboard.keys.length,lastEnd:Math.max(...performanceNotes.map(note=>(note.start+note.duration)*60/tempo))};
       scene3d.buildKeyboard(keyboard,{legColors:LEG_COLORS,noLegColor:NO_LEG_COLOR,pressDepth:KEY.pressDepth,thickness:KEY.whiteThickness,gap:KEY.gap});
       sceneDebug.textContent=`3D: ${keyboard.keys.length} keys · ${assignment.stats.assigned}/${performanceNotes.length} notes reach a leg · body slide ≤ ${plan.maxSlide.toFixed(2)} mm · ${modelLine}`;
     }
+
+    function rest(){
+      if(atRest)return;
+      driver.reset();scene3d.setPose(driver.pose);scene3d.setBodyY(0);scene3d.setKeys([]);lastKeys='';atRest=true;
+    }
+
     function update(){
       try{syncPerformance();}catch(error){performance3d=null;seenNotes=performanceNotes;sceneDebug.textContent=`3D keyboard failed: ${error.message}`;return;}
-      if(!performance3d)return;
-      const override=flyDebug.time,playing=override!==null||(!!state?.playback&&state.playbackPhase==='playing'),time=override!==null?override:(playing?state.state.time:0);
-      const active=playing?activeNotesAt(performanceNotes,time,performance3d.tempo):[];
-      const bodyY=playing?evalBody(performance3d.plan,time):0;
-      const pressed=active.map(note=>[note.pitch,performance3d.legs.get(note)??null]);
-      const signature=pressed.map(([pitch,leg])=>`${pitch}:${leg}`).join(',')+'|'+bodyY.toFixed(3);
-      if(signature===lastSignature)return;
-      lastSignature=signature;scene3d.setKeys(pressed);scene3d.setBodyY(bodyY);
+      if(!performance3d){rest();return;}
+      const t=currentTime();
+      if(t===null){rest();return;}
+      atRest=false;
+      const {plan,schedule,tempo}=performance3d,bodyY=evalBody(plan,t),bodyZ=LEG_MOTION.bodyZ,targets={},phases={};
+      for(const leg of LEGS){
+        const restFoot=driver.restBody[leg];
+        const step=legTargetAt(schedule[leg],t,time=>[restFoot[0],restFoot[1]+evalBody(plan,time),restFoot[2]+bodyZ]);
+        phases[leg]=step.phase;targets[leg]=[step.target[0],step.target[1]-bodyY,step.target[2]-bodyZ];
+      }
+      const solved=driver.solve(targets);
+      scene3d.setPose(driver.pose);scene3d.setBodyY(bodyY);
+      const active=activeNotesAt(performanceNotes,t,tempo),pressed=active.map(note=>[note.pitch,performance3d.legs.get(note)??null]);
+      const keys=pressed.map(([pitch,leg])=>`${pitch}:${leg}`).join(',');
+      if(keys!==lastKeys){scene3d.setKeys(pressed);lastKeys=keys;}
+      const now=performance.now();
+      if(now-lastDebug>400){
+        lastDebug=now;
+        const touching=LEGS.filter(leg=>phases[leg]==='contact').length;
+        sceneDebug.textContent=`3D: ${t.toFixed(2)} s · ${active.length} keys down · ${touching} feet on keys · IK max error ${solved.maxError.toFixed(3)} mm · ${performance3d.stats.assigned}/${performanceNotes.length} notes reach a leg`;
+      }
     }
     function tick(){requestAnimationFrame(tick);update();}
     flyDebug.step=update; // one synchronous update, for console checks when no frame is scheduled

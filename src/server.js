@@ -10,7 +10,7 @@ import {TakeLog} from './telemetry.js';
 import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
 import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes,STYLES} from './composition.js';
 import {ClipTimelineClock,notesMatch} from './playback.js';
-import {resolveVendorFile} from './static-files.js';
+import {resolveVendorFile,resolveUiFile} from './static-files.js';
 import {readComposition,listCompositions} from './composition-store.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -273,8 +273,14 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/api/info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({model:modelInfo,geometry,inventory,status:status()}));return;}
     if(req.method==='GET'&&url.pathname==='/api/compositions'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(listCompositions(path.join(root,'takes'))));return;}
     if(req.method==='GET'&&url.pathname==='/api/performance'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({clip:neuralClip,notes:neuralNotes??[]}));return;}
-    const assets={'/':'index.html','/app.js':'app.js','/performance.js':'performance.js','/scene3d.js':'scene3d.js','/keyboard3d.js':'keyboard3d.js','/assignment.js':'assignment.js','/style.css':'style.css'};
-    if(req.method==='GET'&&assets[url.pathname]){const file=assets[url.pathname];res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(root,'ui',file)));return;}
+    // Panel files: any plain top-level file in ui/. no-cache makes the browser re-check after an update,
+    // so a new module never runs against an old copy of another.
+    const uiFile=req.method==='GET'?resolveUiFile(root,url.pathname):null;
+    if(uiFile){
+      let bytes=null;
+      try{bytes=fs.readFileSync(uiFile.file);}catch(error){if(error.code!=='ENOENT')throw error;}
+      if(bytes){res.setHeader('Content-Type',uiFile.type);res.setHeader('Cache-Control','no-cache');res.end(bytes);return;}
+    }
     // Vendored 3D assets (NeuroMechFly model, meshes, three.js). Only ui/vendor is reachable by path,
     // and a miss is a plain 404 rather than a panel error.
     if(req.method==='GET'&&url.pathname.startsWith('/vendor/')){

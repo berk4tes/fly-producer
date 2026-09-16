@@ -59,11 +59,14 @@ export function evalBody(plan,t){
 }
 
 // Deterministic greedy assignment in time order. Within one instant, melody first, then louder, then
-// higher. A leg is eligible only if the key's contact point, relative to where the body stands at the
-// note's start, lies inside that leg's standing envelope; among free eligible legs the one whose
+// higher. A leg is eligible only if the key's contact point stays inside that leg's standing envelope
+// for the whole time the foot needs it: from the start of its approach until the note ends, sampled
+// against where the body is at each moment. Checking only the start let the sliding body drag held
+// chord keys out of reach, measured at up to 4 mm of foot error. Among free eligible legs the one whose
 // neutral foot is nearest the key wins. A leg is never given two overlapping notes and keeps LEG_GAP
 // between releasing one key and pressing the next.
-export function assignLegs(notes,tempo,keyboard,plan,{envelope=STANDING_ENVELOPE,gap=LEG_GAP,fatigue=LEG_FATIGUE}={}){
+export const REACH_CHECK=Object.freeze({lead:.14,step:.04}); // s before start the foot must already reach; sample spacing
+export function assignLegs(notes,tempo,keyboard,plan,{envelope=STANDING_ENVELOPE,gap=LEG_GAP,fatigue=LEG_FATIGUE,reach=REACH_CHECK}={}){
   const order=notes.map((note,index)=>({note,index,start:noteStartSeconds(note,tempo),end:noteEndSeconds(note,tempo)}))
     .sort((a,b)=>a.start-b.start||(isMelody(b.note)-isMelody(a.note))||((b.note.velocity??0)-(a.note.velocity??0))||(b.note.pitch-a.note.pitch)||(a.index-b.index));
   const busy=Object.fromEntries(LEGS.map(leg=>[leg,[]])),lastRelease={},legs=new Array(notes.length),reasons={};
@@ -71,8 +74,11 @@ export function assignLegs(notes,tempo,keyboard,plan,{envelope=STANDING_ENVELOPE
   for(const {note,index,start,end} of order){
     const key=keyboard.byPitch.get(note.pitch);
     if(!key){record(index,{leg:null,reason:'no-key'});continue;}
-    const bodyY=evalBody(plan,start),x=key.contact[0],y=key.contact[1]-bodyY;
-    const eligible=LEGS.filter(leg=>inside(envelope[leg],x,y));
+    const x=key.contact[0],from=Math.max(0,start-reach.lead),offsets=[];
+    for(let t=from;t<end;t+=reach.step)offsets.push(key.contact[1]-evalBody(plan,t));
+    offsets.push(key.contact[1]-evalBody(plan,end));
+    const y=key.contact[1]-evalBody(plan,start);
+    const eligible=LEGS.filter(leg=>offsets.every(offset=>inside(envelope[leg],x,offset)));
     if(!eligible.length){record(index,{leg:null,reason:'unreachable'});continue;}
     const free=eligible.filter(leg=>busy[leg].every(([s,e])=>start>=e+gap||end+gap<=s));
     if(!free.length){record(index,{leg:null,reason:'no-free-leg'});continue;}

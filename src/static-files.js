@@ -12,6 +12,20 @@ const CONTENT_TYPES=Object.freeze({
 });
 const SEGMENT=/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
+// The panel's own top-level files in ui/ (index.html, *.js, *.css). Only a plain name directly inside
+// ui/ matches, so a new UI module needs no server change while subdirectories, other types, encoded
+// characters and traversal never resolve.
+const UI_FILE=/^\/([A-Za-z0-9_-]+\.(js|css|html))$/;
+const UI_TYPES=Object.freeze({'.js':'text/javascript','.css':'text/css','.html':'text/html'});
+export function resolveUiFile(root,pathname){
+  if(pathname==='/')pathname='/index.html';
+  const match=typeof pathname==='string'?UI_FILE.exec(pathname):null;
+  if(!match)return null;
+  const uiRoot=path.resolve(root,'ui'),file=path.resolve(uiRoot,match[1]);
+  if(path.dirname(file)!==uiRoot)return null;
+  return {file,type:UI_TYPES[path.extname(file).toLowerCase()]};
+}
+
 // Map a request path to a file inside ui/vendor, or null when the request is anything other than
 // a plain file there: traversal in any spelling, encoded dots, backslashes, NUL bytes, absolute or
 // drive-letter paths, hidden files, trailing slashes and extensions outside the allowlist. The

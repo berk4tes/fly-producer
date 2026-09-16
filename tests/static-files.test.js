@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {resolveVendorFile} from '../src/static-files.js';
+import {resolveVendorFile,resolveUiFile} from '../src/static-files.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 
@@ -21,6 +21,16 @@ test('vendor path resolver only yields files inside ui/vendor with allowed types
     '/vendor/neuromechfly/model.json/','/vendor/neuromechfly/.hidden.js','/vendor/neuromechfly/model.json%00.txt','/vendor/neuromechfly/model.json%','/vendor/neuromechfly/viewer.html',
     '/vendor/neuromechfly/model.json5','/vendor/','/vendor','/vendors/x.js','/app.js','/vendor/neuromechfly/me shes/c_thorax.stl'];
   for(const request of refused)assert.equal(resolveVendorFile(root,request),null,request);
+});
+
+test('panel file resolver serves only plain top-level ui files',()=>{
+  const ui=path.resolve(root,'ui');
+  assert.deepEqual(resolveUiFile(root,'/'),{file:path.join(ui,'index.html'),type:'text/html'});
+  assert.deepEqual(resolveUiFile(root,'/app.js'),{file:path.join(ui,'app.js'),type:'text/javascript'});
+  assert.deepEqual(resolveUiFile(root,'/legmotion.js'),{file:path.join(ui,'legmotion.js'),type:'text/javascript'});
+  assert.deepEqual(resolveUiFile(root,'/style.css'),{file:path.join(ui,'style.css'),type:'text/css'});
+  for(const request of ['/package.json','/../package.json','/%2e%2e/src/server.js','/vendor/three/three.module.js','/src/server.js','/.hidden.js','/app.js/','/app%2ejs','/a\\b.js','/C:/x.js','//app.js','/app.json','/README.md','','/api/info'])
+    assert.equal(resolveUiFile(root,request),null,request);
 });
 
 function rawGet(port,requestPath){
@@ -51,7 +61,10 @@ test('the running server serves vendor files and answers traversal with 404, not
     response=await rawGet(port,'/vendor/neuromechfly/meshes/c_thorax.stl');
     assert.equal(response.status,200);assert.equal(response.type,'model/stl');assert.equal(response.body.readUInt32LE(80)*50+84,response.body.length);
     response=await rawGet(port,'/scene3d.js');assert.equal(response.status,200);
+    response=await rawGet(port,'/legmotion.js');assert.equal(response.status,200);assert.match(response.type,/text\/javascript/);
     response=await rawGet(port,'/app.js');assert.equal(response.status,200);
+    response=await rawGet(port,'/');assert.equal(response.status,200);assert.match(response.type,/text\/html/);
+    for(const bad of ['/package.json','/../src/server.js','/src/server.js','/missing-module.js'])assert.equal((await rawGet(port,bad)).status,404,bad);
     // Raw HTTP paths bypass the URL normalisation a browser would do, so these reach the server as written.
     for(const bad of ['/vendor/../package.json','/vendor/neuromechfly/../../src/server.js','/vendor/%2e%2e/package.json','/vendor/neuromechfly/%2e%2e/%2e%2e/package.json',
       '/vendor/neuromechfly/..%5c..%5cpackage.json','/vendor/neuromechfly/missing.stl','/vendor/neuromechfly/.hidden.js','/vendor/','/vendor/neuromechfly/model.json%00.txt','/ui/vendor/neuromechfly/model.json']){
