@@ -10,6 +10,7 @@ import {TakeLog} from './telemetry.js';
 import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
 import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes,STYLES} from './composition.js';
 import {ClipTimelineClock,notesMatch} from './playback.js';
+import {resolveVendorFile} from './static-files.js';
 import {readComposition,listCompositions} from './composition-store.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -272,8 +273,17 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/api/info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({model:modelInfo,geometry,inventory,status:status()}));return;}
     if(req.method==='GET'&&url.pathname==='/api/compositions'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(listCompositions(path.join(root,'takes'))));return;}
     if(req.method==='GET'&&url.pathname==='/api/performance'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({clip:neuralClip,notes:neuralNotes??[]}));return;}
-    const assets={'/':'index.html','/app.js':'app.js','/performance.js':'performance.js','/style.css':'style.css'};
+    const assets={'/':'index.html','/app.js':'app.js','/performance.js':'performance.js','/scene3d.js':'scene3d.js','/style.css':'style.css'};
     if(req.method==='GET'&&assets[url.pathname]){const file=assets[url.pathname];res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(root,'ui',file)));return;}
+    // Vendored 3D assets (NeuroMechFly model, meshes, three.js). Only ui/vendor is reachable by path,
+    // and a miss is a plain 404 rather than a panel error.
+    if(req.method==='GET'&&url.pathname.startsWith('/vendor/')){
+      const vendor=resolveVendorFile(root,url.pathname);
+      let bytes=null;
+      if(vendor){try{bytes=fs.readFileSync(vendor.file);}catch(error){if(error.code!=='ENOENT'&&error.code!=='EISDIR')throw error;}}
+      if(!bytes){res.writeHead(404);res.end();return;}
+      res.setHeader('Content-Type',vendor.type);res.setHeader('Cache-Control','no-cache');res.end(bytes);return;
+    }
     if(req.method!=='POST'||!routes[url.pathname]){res.writeHead(404);res.end();return;}
     if(req.headers.origin&&![`http://127.0.0.1:${port}`,`http://localhost:${port}`].includes(req.headers.origin)){res.writeHead(403);res.end();return;}
     if(busy){res.writeHead(409,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Another action is still running.'}));return;}

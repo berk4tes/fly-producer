@@ -152,3 +152,22 @@ function drawFlyPerformance(){
   context.textAlign='left';context.fillStyle='rgba(238,228,255,.78)';context.font='11px ui-monospace,monospace';context.fillText(playing?'LIVE CLIP POSITION':'PREPARED MIDI',keyboardLeft,height*.56);context.textAlign='right';context.fillStyle=active.length?'#a9f5dc':'rgba(238,228,255,.55)';context.font='600 15px system-ui';context.fillText(active.length?label:'—',keyboardLeft+keyboardWidth,height*.56);
 }
 requestAnimationFrame(drawFlyPerformance);
+
+// ---- 3D kinematic view. Milestone 1 shows the neutral NeuroMechFly body; the 2D timing view above
+// stays untouched and keeps running as the acceptance/debug tool. A failed 3D load falls back to it.
+const stageHost=$('stage'),viewSelect=$('performance-view'),sceneDebug=$('scene-debug');let scene3d=null;
+function applyView(){const show3d=viewSelect.value==='3d'&&!!scene3d;stageHost.classList.toggle('show-2d',!show3d);if(show3d)scene3d.requestRender();}
+viewSelect.onchange=applyView;
+(async()=>{
+  try{
+    const {loadFlyModel,createFlyScene}=await import('./scene3d.js');
+    const assets=await loadFlyModel('/vendor/neuromechfly');
+    scene3d=createFlyScene($('stage3d'),assets);
+    window.flyScene=scene3d;
+    sceneDebug.textContent=`3D: NeuroMechFly neutral pose · FK self-test max error ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
+  }catch(error){
+    scene3d=null;viewSelect.value='2d';viewSelect.options[0].disabled=true;
+    sceneDebug.textContent=`3D scene unavailable: ${error.message} · showing Timing debug`;
+  }
+  applyView();
+})();

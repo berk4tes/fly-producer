@@ -1,0 +1,16 @@
+Third-party libraries vendored for the interactive NeuroMechFly SVG editor.
+
+three/three.module.js, three/OrbitControls.js
+  three.js r0.169.0 — MIT License — https://github.com/mrdoog/three.js
+  WebGL rendering and orbit camera controls.
+
+polygon-clipping.js
+  polygon-clipping v0.15.7 (UMD build) — MIT License
+  https://github.com/mfogel/polygon-clipping
+  Robust polygon boolean operations; used to dissolve projected mesh triangles
+  into per-segment silhouettes for the SVG export.
+
+The NeuroMechFly body meshes and rigging (assets/, baked from flyplotlib by
+scripts/build_editor_assets.py) are vendored from flygym (Apache-2.0); see
+assets/NOTICE. Leg joint-angle limits are from
+NeLy-EPFL/sequential-inverse-kinematics (Apache-2.0).
