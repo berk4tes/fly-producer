@@ -36,9 +36,34 @@ export async function loadFlyModel(base='/vendor/neuromechfly'){
   return {model,vertices,fkError,meshCount:files.length,threeRevision};
 }
 
+// Renderer settings from most to least demanding. On hybrid-GPU laptops a browser can refuse the
+// high-performance (discrete GPU) request outright, e.g. Firefox with a powered-down or blocklisted
+// NVIDIA driver, while the integrated GPU works fine. Each attempt reuses the canvas, which is allowed
+// because a failed getContext binds nothing.
+const RENDERER_ATTEMPTS=Object.freeze([
+  {label:'discrete GPU',options:{powerPreference:'high-performance',antialias:true}},
+  {label:'default GPU',options:{powerPreference:'default',antialias:true}},
+  {label:'integrated GPU',options:{powerPreference:'low-power',antialias:false}},
+  {label:'basic WebGL 2',options:{powerPreference:'default',antialias:false,failIfMajorPerformanceCaveat:false,precision:'mediump'}}
+]);
+function webglSupport(){
+  const probe=kind=>{try{const context=document.createElement('canvas').getContext(kind);if(!context)return false;context.getExtension('WEBGL_lose_context')?.loseContext();return true;}catch{return false;}};
+  return {webgl2:probe('webgl2'),webgl1:probe('webgl')};
+}
+function createRenderer(canvas){
+  const failures=[];
+  for(const attempt of RENDERER_ATTEMPTS){
+    try{return {renderer:new THREE.WebGLRenderer({canvas,alpha:true,...attempt.options}),mode:attempt.label,failures};}
+    catch(error){failures.push(`${attempt.label}: ${error.message}`);}
+  }
+  const support=webglSupport();
+  throw new Error(`the browser refused WebGL 2 in all ${RENDERER_ATTEMPTS.length} modes (WebGL 2 on a fresh canvas: ${support.webgl2?'yes':'no'}, WebGL 1: ${support.webgl1?'yes':'no'}). `+
+    `In Firefox open about:support and read the Graphics section's WebGL 2 lines for the reason, or open this page in Chrome or Edge. Last error: ${failures.at(-1)}`);
+}
+
 export function createFlyScene(canvas,{model,vertices},{onContextLost=()=>{},onContextRestored=()=>{}}={}){
-  let renderer;
-  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
+  let renderer,graphicsMode;
+  try{({renderer,mode:graphicsMode}=createRenderer(canvas));}
   catch(error){throw new Error(`WebGL renderer unavailable: ${error.message}`);}
   // A browser can drop the WebGL context after a successful start (GPU reset, driver switch, too many
   // 3D tabs). The canvas then goes blank without any error, so report it instead of drawing nothing.
@@ -170,6 +195,6 @@ export function createFlyScene(canvas,{model,vertices},{onContextLost=()=>{},onC
     for(const mesh of Object.values(meshes)){mesh.geometry.dispose();mesh.material.dispose();}
     renderer.dispose();
   }
-  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,setBodyZ,tintLegs,
+  return {renderer,graphicsMode,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,setBodyZ,tintLegs,
     get contextLost(){return contextLost||renderer.getContext().isContextLost();},frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
 }

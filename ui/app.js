@@ -175,7 +175,7 @@ viewSelect.onchange=applyView;
     });
     scene3d.tintLegs(LEG_COLORS);scene3d.setBodyZ(LEG_MOTION.bodyZ);window.flyScene=scene3d;
     const driver=createLegDriver(assets.model,assets.vertices);scene3d.setPose(driver.pose);
-    const modelLine=`FK self-test ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
+    const modelLine=`FK self-test ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision} · ${scene3d.graphicsMode}`;
     sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;
     viewSelect.options[0].disabled=false;viewSelect.value='3d';
 
