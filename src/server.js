@@ -271,7 +271,8 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&url.pathname==='/events'){res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});clients.add(res);res.write('data: '+JSON.stringify(status())+'\n\n');req.on('close',()=>clients.delete(res));return;}
     if(req.method==='GET'&&url.pathname==='/api/info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({model:modelInfo,geometry,inventory,status:status()}));return;}
     if(req.method==='GET'&&url.pathname==='/api/compositions'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(listCompositions(path.join(root,'takes'))));return;}
-    const assets={'/':'index.html','/app.js':'app.js','/style.css':'style.css'};
+    if(req.method==='GET'&&url.pathname==='/api/performance'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({clip:neuralClip,notes:neuralNotes??[]}));return;}
+    const assets={'/':'index.html','/app.js':'app.js','/performance.js':'performance.js','/style.css':'style.css'};
     if(req.method==='GET'&&assets[url.pathname]){const file=assets[url.pathname];res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(path.join(root,'ui',file)));return;}
     if(req.method!=='POST'||!routes[url.pathname]){res.writeHead(404);res.end();return;}
     if(req.headers.origin&&![`http://127.0.0.1:${port}`,`http://localhost:${port}`].includes(req.headers.origin)){res.writeHead(403);res.end();return;}

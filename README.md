@@ -2,7 +2,7 @@
 
 Ölçülmüş bir sinek motor devresinin simüle edilen aktivitesiyle Ableton'da ses tasarımı deneyi. Windows üzerinde çalışır. Live Suite beta, Max for Live, ücretli MIDI controller uygulaması veya harici ses kartı gerektirmez. Hazır deneme seti **Operator kullandığı için Suite gerektirir**; uygulamanın kendisi Live 11+ ve başka bir synth ile de çalışabilir.
 
-**16 Eylül 2026:** Neural Free Run gerçek Live setinde uçtan uca doğrulandı. Devre aynı zaman çizgisinden 53 ham nota ve üç Operator otomasyonu üretti; klip Live'ın gerçek konumunu izledi, tek tur sonunda durdu ve parametreler başlangıç değerlerine döndü. Ses dinleyerek öğrenme, sinek-piyano karakter animasyonu ve tamamlanmış Reels henüz yok.
+**16 Eylül 2026:** Neural Free Run gerçek Live setinde uçtan uca doğrulandı. Devre aynı zaman çizgisinden 53 ham nota ve üç Operator otomasyonu üretti; klip Live'ın gerçek konumunu izledi, tek tur sonunda durdu ve parametreler başlangıç değerlerine döndü. Nota kilitli sinek-piyano zamanlama prototipi çalışıyor. Yüksek kaliteli 3B karakter, ses dinleyerek öğrenme ve tamamlanmış Reels henüz yok.
 
 ## Bu bilgisayarda ilk yapacağın
 
@@ -14,6 +14,8 @@
 6. **Neural Free Run** bölümünde `Circuit` ve deney için `Raw` seç. **Generate in Live** devreyi bir kez çalıştırır, nota ve otomasyon zaman çizgisini aynı kaynaktan üretir ve yeni bir Session klibine yazar.
 7. **Enable Live output**, ardından **Run prepared take**. Klip Live'ın quantization anını bekler, tek tur çalar ve otomatik durur. Stop'a basarsan klip ve otomasyon birlikte durur; yakalanan synth değerleri geri yüklenir.
 8. **Saved compositions** listesinden eski bir üretimi aynı nota ve aktivite zaman çizgisiyle yeniden kurabilirsin. Bu, yeni kamera açısını sonradan çekmek için kullanılır; orijinal WAV yine ayrı saklanmalıdır.
+
+Paneldeki **The fly plays the written keys** sahnesi, hazırlanmış notaların `pitch`, `start` ve `duration` alanlarını kullanır. Bacak bir sonraki notaya önceden gider, nota başladığında doğru tuşa temas eder ve süre sonunda bırakır. Bu 2B sahne senkron kanıtı ve görsel taslak içindir; son Reels karakteri değildir.
 
 Bağlantı ayarı: Live Settings → Tempo & MIDI → Control Surface: **AbletonOSC**. Input ve Output: None. Betik bu bilgisayarın User Library/Remote Scripts klasörüne kuruldu ve seçildi. Başka UDP istemcileriyle 11001 portunu paylaşma.
 

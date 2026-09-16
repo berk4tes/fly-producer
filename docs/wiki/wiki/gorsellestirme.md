@@ -73,6 +73,8 @@ Anatomi başlangıçta 1–2 saniyelik açıklayıcı çekim olabilir. Asıl kan
 
 ## Nota zamanlamasına bağlı sinek-piyano animasyonu
 
+> **16 Eylül 2026 durumu:** İlk 2B zamanlama rig'i panelde çalışıyor. Gerçek Live testinde `15.45 s · pressing A♭5` karesinde bacak A♭5 tuşuna temas etti; take sonunda temas bırakıldı. Bu, nihai karakter tasarımı değil, aynı MIDI olaylarının doğru zamanda görsele aktarıldığının kabul prototipidir.
+
 Neuroglancer bu karakter için gereken araç değildir. Neuroglancer mikroskop ve connectome verisini incelemek için bir görüntüleyicidir; rig'li gövde, eklem, piyano fiziği veya nota zaman çizgisine bağlı animasyon sağlamaz. Anatomiyi anlattığımız kısa çekimde işe yarar. “Sinek gerçekten çalıyor” sahnesi için ayrı bir karakter renderer'ı gerekir.
 
 İnandırıcılık için görsel, sesi tahmin etmeye çalışmayacak; Live'a yazılan ve geri okunan aynı MIDI notalarını kullanacak. Her nota olayı `pitch`, `start`, `duration` ve `velocity` taşır. Görsel zaman, duvar saatinden değil klibin gerçek `playing_position` değerinden ilerler. Böylece ses ile tuş basımı aynı kaynağa bağlı olur.

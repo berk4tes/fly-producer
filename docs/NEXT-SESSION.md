@@ -9,7 +9,7 @@ Neural Free Run gerçek Live setinde doğrulandı. Sıradaki oturumun odağı no
 - [ ] Seslerde duyulur fayda yoksa parametre aralıklarını ve eşlemeyi iyileştir. Aktivite animasyonunu müzikal başarı kanıtı sayma.
 - [x] İstatistikleri eşleştirilmiş Random ve bağlantıları karıştırılmış Shuffled kontrollerini ekle.
 - [x] Nota ve otomasyonu aynı kaydedilmiş zaman çizgisinden Live konumuna göre oynat; kayıtlı kompozisyonu geri kur.
-- [ ] MIDI notalarını görsel olaylara çevir: doğru tuş, doğru başlangıç, doğru süre; çakışan notalarda bacak ataması.
+- [x] MIDI notalarını görsel olaylara çevir: doğru tuş, doğru başlangıç, doğru süre; çakışan notalarda altı bacağa kadar atama.
 - [ ] Rig'li sinek karakter ve piyano sahnesini oluştur; önce nötr test rig'iyle zamanlamayı kanıtla, sonra estetik modeli bağla.
 - [ ] Ayrı “Activity replay” görünümü ve kamera kontrolü ekle.
 

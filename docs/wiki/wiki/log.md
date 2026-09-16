@@ -19,3 +19,5 @@ Fable incelemesi işlendi; ilk kontrol yolu OSC, motor değişmeden JS oldu. Sab
 ## 2026-09-16 — Neural Free Run kabul testi
 
 Claude'un eklediği Neural Free Run ve kontrol koşulları incelendi. Oynatma Live'ın gerçek klip konumuna bağlandı, tam MIDI geri okuma denetimi ve kayıtlı kompozisyonu geri kurma eklendi. Eski Raw kayıtlarındaki yanlış akor metadatası temizlendi. Gerçek Live testinde desteklenmeyen `is_triggered` listener'ı bulundu; sorgu tabanlı klip takibiyle düzeltildi. Circuit + Raw + seed 1337 take'i 53 nota ve üç Operator otomasyonuyla tek tur geçti, otomatik durdu ve değerleri geri yükledi. Nota zamanlamasına bağlı sinek-piyano görseli ile davul/jungle VST yol haritası wikiye eklendi.
+
+İlk sinek-piyano zamanlama prototipi de aynı gün eklendi. Hazırlanan notalar tarayıcıya salt okunur performans verisi olarak aktarılıyor; piyano ve altı bacak Live'ı izleyen aynı zamanla çiziliyor. A♭5 temas karesi ve take sonunda güvenli bırakma gerçek Live oynatmasında kontrol edildi.

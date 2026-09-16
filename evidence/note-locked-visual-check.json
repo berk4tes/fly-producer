@@ -1,0 +1,24 @@
+{
+  "date": "2026-09-16T08:36:02.991Z",
+  "take": "EXP-001_2026-09-16T08-36-02-991Z",
+  "composition": {
+    "condition": "circuit",
+    "style": "raw",
+    "tempo": 120,
+    "notes": 53,
+    "midiRange": [62, 93]
+  },
+  "observedFrame": {
+    "clipTimeSeconds": 15.45,
+    "status": "pressing A-flat 5",
+    "keyAndLegContactVisible": true
+  },
+  "afterPlayback": {
+    "running": false,
+    "liveEnabled": false,
+    "playback": false,
+    "error": ""
+  },
+  "browserConsoleErrors": 0,
+  "scope": "2D timing and leg-target prototype; not the final 3D character"
+}

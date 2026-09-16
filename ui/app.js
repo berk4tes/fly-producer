@@ -1,5 +1,7 @@
+import {activeNotesAt,upcomingNotesAt,createKeyboardLayout,isBlackKey} from './performance.js';
+
 const $=id=>document.getElementById(id);
-let state=null,inventory=[],points=[],rotation=.3,tilt=.2,lastError='';
+let state=null,inventory=[],points=[],rotation=.3,tilt=.2,lastError='',performanceNotes=[],performanceClip=null;
 const pending=new Set();
 const featureLabels={LF:'Left front motor activity',LM:'Left middle motor activity',LH:'Left hind motor activity',RF:'Right front motor activity',RM:'Right middle motor activity',RH:'Right hind motor activity',energy:'Whole-circuit energy',lr:'Left ↔ right balance',hindFront:'Hind ↔ front balance',burst:'Spike onset / burst'};
 async function post(route,body={}){const res=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const result=await res.json();if(!res.ok)throw new Error(result.error);return result;}
@@ -38,9 +40,10 @@ action('phrase',async()=>{const r=await post('phrase');message(`Created ${r.note
 action('play-phrase',async()=>{await post('play-phrase');message('Test phrase launched in Live. Stop audio with the square Stop button in Live.');});
 const summary=r=>`Ready: ${r.condition} · ${r.style} · ${r.bars} bars · ${r.durationSeconds.toFixed(1)} s · ${r.notes} notes · ${r.statistics?.chordCount??0} chords · ${r.onsets} onsets · Live scene ${r.scene+1} · seed ${r.seed}`;
 async function refreshSaved(){const rows=await(await fetch('/api/compositions')).json();$('saved-takes').replaceChildren(new Option(rows.length?'Choose a saved take':'No compatible saved takes',''));for(const row of rows)$('saved-takes').append(new Option(`${new Date(row.created).toLocaleString()} · ${row.condition} / ${row.style} · seed ${row.seed} · ${row.notes} notes`,row.file));updateButtons();}
-function preparedMessage(r){$('composition-summary').textContent=summary(r);$('condition').value=r.condition;$('style').value=r.style;$('seed').value=r.seed;message(`Prepared in Live scene ${r.scene+1}: ${r.condition} / ${r.style}. Enable Live output, then play the prepared take once. Save your Live Set to keep the clip.`);}
-action('neural-loop',async()=>{message('Rendering the model and checking the notes in Live…');const r=await post('neural-loop',{condition:$('condition').value,style:$('style').value,seed:Number($('seed').value)});preparedMessage(r);await refreshSaved();});
-action('restore-neural',async()=>{message('Restoring the saved notes and activity timeline…');const r=await post('neural-loop',{file:$('saved-takes').value});preparedMessage(r);await refreshSaved();});
+async function loadPerformance(){const result=await(await fetch('/api/performance')).json();performanceNotes=result.notes??[];performanceClip=result.clip;const pitches=performanceNotes.map(note=>note.pitch);$('performance-range').textContent=pitches.length?`${performanceNotes.length} note events · MIDI ${Math.min(...pitches)}–${Math.max(...pitches)} · ${performanceClip.tempo} BPM`:'No MIDI range loaded';}
+async function preparedMessage(r){$('composition-summary').textContent=summary(r);$('condition').value=r.condition;$('style').value=r.style;$('seed').value=r.seed;await loadPerformance();message(`Prepared in Live scene ${r.scene+1}: ${r.condition} / ${r.style}. Enable Live output, then play the prepared take once. Save your Live Set to keep the clip.`);}
+action('neural-loop',async()=>{message('Rendering the model and checking the notes in Live…');const r=await post('neural-loop',{condition:$('condition').value,style:$('style').value,seed:Number($('seed').value)});await preparedMessage(r);await refreshSaved();});
+action('restore-neural',async()=>{message('Restoring the saved notes and activity timeline…');const r=await post('neural-loop',{file:$('saved-takes').value});await preparedMessage(r);await refreshSaved();});
 $('saved-takes').onchange=updateButtons;
 action('arm-neural',async()=>{await post('arm');message('Output enabled. Play the prepared take to launch notes and synth control.');});
 action('run-neural',async()=>{const r=await post('run-neural');message(`Take ${r.takeId}: waiting for Live’s clip launch. Playback follows Live’s position and stops after one pass. Record audio and screen separately.`);});
@@ -69,6 +72,7 @@ points=info.geometry.map(p=>({...p,xyz:p.position.map((v,i)=>(v-center[i])/scale
 for(const voice of info.model.voices){const div=document.createElement('div');div.innerHTML=`<div class="voice-label"><span>${voice}</span><span id="label-${voice}">0.00</span></div><div class="bar"><div id="bar-${voice}"></div></div>`;$('voices').append(div);}
 inventory=info.inventory??[];renderSelectors();restoreSelectors(info.status.mappings);
 await refreshSaved();
+if(info.status.neuralClip)await loadPerformance();
 const stream=new EventSource('/events');
 stream.onmessage=event=>{
   state=JSON.parse(event.data);
@@ -86,6 +90,7 @@ stream.onmessage=event=>{
   const baseline=['random','fixed'].includes(state.condition);
   $('activity-context').textContent=state.playback?(baseline?'Control baseline replay · no simulated neuron activity.': 'Stored simulated activity replay · aligned to Live clip position.'):(baseline?'Reference circuit shown · sound controls use the selected baseline.':'Measured positions · simulated rates. No audio feedback or learning.');
   $('event-label').firstChild.textContent=state.playback&&baseline?'SYNTHETIC EVENTS ':'SPIKES ';
+  $('performance').closest('.performance').classList.toggle('playing',state.playback&&state.playbackPhase==='playing');
   $('condition').disabled=state.running;
   if(state.running)$('condition').value=state.condition;
   for(const id of ['drive','turn'])if(document.activeElement!==$(id))$(id).value=state.state[id];
@@ -109,3 +114,41 @@ function draw(now){requestAnimationFrame(draw);if(now-lastFrame<33)return;lastFr
   for(const p of projected){const a=baseline?0:state?.state.nodes[p.index]??0,color=baseline?[90,105,110]:(roleColors[p.role]??[155,180,190]);ctx.fillStyle=`rgba(${color.join(',')},${.25+a*.75})`;ctx.beginPath();ctx.arc(p.x,p.y,1.1+a*2,0,Math.PI*2);ctx.fill();if(a>.5){ctx.fillStyle=`rgba(${color.join(',')},${a*.12})`;ctx.beginPath();ctx.arc(p.x,p.y,4+a*5,0,Math.PI*2);ctx.fill();}}
 }
 requestAnimationFrame(draw);
+
+const performanceCanvas=$('performance'),performanceContext=performanceCanvas.getContext('2d');
+const legState=Array.from({length:6},()=>({x:0,y:0}));let flyBodyX=.5,lastPerformanceStatus='';
+const noteNames=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const noteName=pitch=>noteNames[pitch%12]+(Math.floor(pitch/12)-1);
+function roundedRect(context,x,y,width,height,radius){const r=Math.min(radius,width/2,height/2);context.beginPath();context.moveTo(x+r,y);context.arcTo(x+width,y,x+width,y+height,r);context.arcTo(x+width,y+height,x,y+height,r);context.arcTo(x,y+height,x,y,r);context.arcTo(x,y,x+width,y,r);context.closePath();}
+function drawFlyPerformance(){
+  requestAnimationFrame(drawFlyPerformance);
+  const box=performanceCanvas.getBoundingClientRect(),width=box.width,height=box.height,dpr=Math.min(window.devicePixelRatio||1,2),pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
+  if(performanceCanvas.width!==pixelWidth||performanceCanvas.height!==pixelHeight){performanceCanvas.width=pixelWidth;performanceCanvas.height=pixelHeight;}
+  const context=performanceContext;context.setTransform(dpr,0,0,dpr,0,0);context.clearRect(0,0,width,height);
+  const glow=context.createRadialGradient(width*.5,height*.35,10,width*.5,height*.35,width*.65);glow.addColorStop(0,'rgba(95,70,150,.26)');glow.addColorStop(1,'rgba(8,12,15,0)');context.fillStyle=glow;context.fillRect(0,0,width,height);
+  context.strokeStyle='rgba(155,124,215,.09)';context.lineWidth=1;for(let i=0;i<13;i++){const y=height*.48+i*height*.035;context.beginPath();context.moveTo(width*.06,y);context.lineTo(width*.94,y);context.stroke();}
+  if(!performanceNotes.length||!performanceClip){context.fillStyle='rgba(223,214,239,.55)';context.font='14px system-ui';context.textAlign='center';context.fillText('Generate or restore a neural take to load its exact MIDI events.',width/2,height/2);return;}
+  const layout=createKeyboardLayout(performanceNotes),keyboardLeft=width*.055,keyboardWidth=width*.89,keyboardTop=height*.64,whiteHeight=height*.29,whiteWidth=keyboardWidth/layout.whiteCount;
+  const playing=!!state?.playback&&state.playbackPhase==='playing',time=playing?state.state.time:0,active=playing?activeNotesAt(performanceNotes,time,performanceClip.tempo):[],upcoming=playing?upcomingNotesAt(performanceNotes,time,performanceClip.tempo,.18):[];
+  const activePitches=new Set(active.map(note=>note.pitch)),keyPoints=new Map();
+  for(const key of layout.keys.filter(key=>!key.black)){
+    const x=keyboardLeft+(key.x*keyboardWidth-whiteWidth/2),pressed=activePitches.has(key.pitch);context.save();context.shadowBlur=pressed?24:0;context.shadowColor='#91f3d0';context.fillStyle=pressed?'#a3f2d7':'#d9d8de';roundedRect(context,x,keyboardTop,whiteWidth-2,whiteHeight,3);context.fill();context.strokeStyle=pressed?'#d6fff1':'#77747f';context.stroke();context.restore();keyPoints.set(key.pitch,{x:x+whiteWidth/2,y:keyboardTop+whiteHeight*.74});
+  }
+  for(const key of layout.keys.filter(key=>key.black)){
+    const blackWidth=whiteWidth*.62,x=keyboardLeft+key.x*keyboardWidth-blackWidth/2,blackHeight=whiteHeight*.59,pressed=activePitches.has(key.pitch);context.save();context.shadowBlur=pressed?26:9;context.shadowColor=pressed?'#d5b2ff':'rgba(0,0,0,.55)';context.fillStyle=pressed?'#a174dc':'#17141d';roundedRect(context,x,keyboardTop,blackWidth,blackHeight,3);context.fill();context.restore();keyPoints.set(key.pitch,{x:x+blackWidth/2,y:keyboardTop+blackHeight*.7});
+  }
+  context.fillStyle='rgba(11,13,17,.9)';context.fillRect(keyboardLeft-5,keyboardTop-10,keyboardWidth+10,12);
+  const focus=active.length?active:upcoming.slice(0,6),focusPoints=focus.map(note=>keyPoints.get(note.pitch)).filter(Boolean),desiredX=focusPoints.length?focusPoints.reduce((sum,point)=>sum+point.x,0)/focusPoints.length:width*.5;
+  flyBodyX+=(desiredX-flyBodyX)*.11;if(flyBodyX<keyboardLeft+90||flyBodyX>keyboardLeft+keyboardWidth-90)flyBodyX=Math.max(keyboardLeft+90,Math.min(keyboardLeft+keyboardWidth-90,flyBodyX));
+  const bodyY=height*.35,hips=[[-32,-24],[-38,0],[-31,25],[32,-24],[38,0],[31,25]],available=new Set([0,1,2,3,4,5]),targets=hips.map(([dx,dy],index)=>({x:flyBodyX+(index<3?-105-index*13:105+(index-3)*13),y:keyboardTop-28+Math.abs(index%3-1)*10,contact:false}));
+  for(const note of focus){const point=keyPoints.get(note.pitch);if(!point||!available.size)continue;let leg=[...available].sort((a,b)=>Math.abs(flyBodyX+hips[a][0]-point.x)-Math.abs(flyBodyX+hips[b][0]-point.x))[0];available.delete(leg);const contact=active.includes(note);targets[leg]={x:point.x,y:contact?point.y:keyboardTop-17,contact};}
+  context.lineCap='round';for(let i=0;i<6;i++){
+    const hip={x:flyBodyX+hips[i][0],y:bodyY+hips[i][1]},target=targets[i],leg=legState[i];if(!leg.x){leg.x=target.x;leg.y=target.y;}if(target.contact){leg.x=target.x;leg.y=target.y;}else{leg.x+=(target.x-leg.x)*.24;leg.y+=(target.y-leg.y)*.24;}
+    const dx=leg.x-hip.x,dy=leg.y-hip.y,length=Math.hypot(dx,dy)||1,bend=(i<3?-1:1)*(30+i%3*7),knee={x:hip.x+dx*.48-dy/length*bend,y:hip.y+dy*.48+dx/length*bend};context.strokeStyle='rgba(17,10,12,.72)';context.lineWidth=8;context.beginPath();context.moveTo(hip.x,hip.y);context.lineTo(knee.x,knee.y);context.lineTo(leg.x,leg.y);context.stroke();context.strokeStyle=target.contact?'#f5c477':'#c69055';context.lineWidth=3;context.beginPath();context.moveTo(hip.x,hip.y);context.lineTo(knee.x,knee.y);context.lineTo(leg.x,leg.y);context.stroke();context.fillStyle=target.contact?'#ecffb2':'#8b5c36';context.beginPath();context.arc(leg.x,leg.y,target.contact?5:3,0,Math.PI*2);context.fill();
+  }
+  context.save();context.translate(flyBodyX,bodyY);context.rotate((desiredX-flyBodyX)/width*.7);context.fillStyle='rgba(196,218,231,.24)';context.strokeStyle='rgba(220,238,247,.46)';context.lineWidth=1.4;context.beginPath();context.ellipse(-45,-8,54,21,-.45,0,Math.PI*2);context.fill();context.stroke();context.beginPath();context.ellipse(45,-8,54,21,.45,0,Math.PI*2);context.fill();context.stroke();const abdomen=context.createLinearGradient(0,-50,0,65);abdomen.addColorStop(0,'#d9a13e');abdomen.addColorStop(1,'#6d341f');context.fillStyle=abdomen;context.beginPath();context.ellipse(0,23,27,49,0,0,Math.PI*2);context.fill();context.strokeStyle='rgba(52,24,17,.7)';for(let y=2;y<48;y+=12){context.beginPath();context.moveTo(-22,y);context.lineTo(22,y);context.stroke();}context.fillStyle='#8c552b';context.beginPath();context.ellipse(0,-16,38,31,0,0,Math.PI*2);context.fill();context.fillStyle='#c97b36';context.beginPath();context.ellipse(0,-49,29,24,0,0,Math.PI*2);context.fill();for(const x of [-16,16]){const eye=context.createRadialGradient(x-4,-55,2,x,-52,13);eye.addColorStop(0,'#ffb54a');eye.addColorStop(.35,'#e34232');eye.addColorStop(1,'#641520');context.fillStyle=eye;context.beginPath();context.ellipse(x,-52,13,16,0,0,Math.PI*2);context.fill();}context.strokeStyle='#b77942';context.lineWidth=2;for(const x of [-8,8]){context.beginPath();context.moveTo(x,-67);context.quadraticCurveTo(x*2,-84,x*3,-88);context.stroke();}context.restore();
+  const label=active.map(note=>noteName(note.pitch)).join(' + '),status=playing?(label?`${time.toFixed(2)} s · pressing ${label}`:`${time.toFixed(2)} s · moving to next event`):`${performanceNotes.length} note events ready · play the prepared take`;
+  if(status!==lastPerformanceStatus){$('performance-status').textContent=status;lastPerformanceStatus=status;}
+  context.textAlign='left';context.fillStyle='rgba(238,228,255,.78)';context.font='11px ui-monospace,monospace';context.fillText(playing?'LIVE CLIP POSITION':'PREPARED MIDI',keyboardLeft,height*.56);context.textAlign='right';context.fillStyle=active.length?'#a9f5dc':'rgba(238,228,255,.55)';context.font='600 15px system-ui';context.fillText(active.length?label:'—',keyboardLeft+keyboardWidth,height*.56);
+}
+requestAnimationFrame(drawFlyPerformance);
