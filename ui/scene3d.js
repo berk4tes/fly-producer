@@ -36,10 +36,17 @@ export async function loadFlyModel(base='/vendor/neuromechfly'){
   return {model,vertices,fkError,meshCount:files.length,threeRevision};
 }
 
-export function createFlyScene(canvas,{model,vertices}){
+export function createFlyScene(canvas,{model,vertices},{onContextLost=()=>{},onContextRestored=()=>{}}={}){
   let renderer;
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}
   catch(error){throw new Error(`WebGL renderer unavailable: ${error.message}`);}
+  // A browser can drop the WebGL context after a successful start (GPU reset, driver switch, too many
+  // 3D tabs). The canvas then goes blank without any error, so report it instead of drawing nothing.
+  let contextLost=false;
+  const lost=event=>{event?.preventDefault?.();if(contextLost)return;contextLost=true;onContextLost();};
+  canvas.addEventListener('webglcontextlost',lost,false);
+  canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;onContextRestored();requestAnimationFrame(()=>renderer.render(scene,camera));},false);
+  if(renderer.getContext().isContextLost())queueMicrotask(()=>lost());
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.setClearColor(0x000000,0);
   const scene=new THREE.Scene();
@@ -87,6 +94,7 @@ export function createFlyScene(canvas,{model,vertices}){
   let pending=false;
   function render(){
     pending=false;
+    if(contextLost||renderer.getContext().isContextLost()){lost();return;}
     const box=canvas.getBoundingClientRect(),width=Math.max(1,Math.round(box.width)),height=Math.max(1,Math.round(box.height));
     const size=renderer.getSize(new THREE.Vector2());
     if(size.x!==width||size.y!==height)renderer.setSize(width,height,false);
@@ -162,5 +170,6 @@ export function createFlyScene(canvas,{model,vertices}){
     for(const mesh of Object.values(meshes)){mesh.geometry.dispose();mesh.material.dispose();}
     renderer.dispose();
   }
-  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,setBodyZ,tintLegs,frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
+  return {renderer,scene,camera,meshes,model,body,setPose,requestRender,render,dispose,buildKeyboard,clearKeyboard,setKeys,setBodyY,setBodyZ,tintLegs,
+    get contextLost(){return contextLost||renderer.getContext().isContextLost();},frame:{center:center.toArray(),radius,floorZ:bounds.min.z}};
 }

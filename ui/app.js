@@ -160,15 +160,20 @@ requestAnimationFrame(drawFlyPerformance);
 // the keyboard. Legs are posed every frame by the vendored EPFL inverse kinematics. This is a kinematic
 // visualization of a human-designed mapping; no physics is simulated and no note is decided here.
 // A failed 3D load falls back to the 2D view without touching the rest of the panel.
-const stageHost=$('stage'),viewSelect=$('performance-view'),sceneDebug=$('scene-debug');let scene3d=null;
-function applyView(){const show3d=viewSelect.value==='3d'&&!!scene3d;stageHost.classList.toggle('show-2d',!show3d);if(show3d)scene3d.requestRender();}
+const stageHost=$('stage'),viewSelect=$('performance-view'),sceneDebug=$('scene-debug');let scene3d=null,graphicsLost=false;
+function applyView(){const show3d=viewSelect.value==='3d'&&!!scene3d&&!graphicsLost;stageHost.classList.toggle('show-2d',!show3d);if(show3d)scene3d.requestRender();}
 viewSelect.onchange=applyView;
 (async()=>{
   try{
     const [{loadFlyModel,createFlyScene},{createKeyboard3d,KEY},{planBody,evalBody,assignLegs,LEGS,LEG_COLORS,NO_LEG_COLOR},{createLegDriver,buildLegSchedule,legTargetAt,LEG_MOTION}]=
       await Promise.all([import('./scene3d.js'),import('./keyboard3d.js'),import('./assignment.js'),import('./legmotion.js')]);
     const assets=await loadFlyModel('/vendor/neuromechfly');
-    scene3d=createFlyScene($('stage3d'),assets);scene3d.tintLegs(LEG_COLORS);scene3d.setBodyZ(LEG_MOTION.bodyZ);window.flyScene=scene3d;
+    const lostMessage='3D graphics stopped: the browser dropped its WebGL context, so the 3D canvas cannot draw. Showing Timing debug. Close other Fly Producer tabs, fully restart the browser and reload. If it keeps happening, check chrome://gpu (WebGL should say "Hardware accelerated").';
+    scene3d=createFlyScene($('stage3d'),assets,{
+      onContextLost(){graphicsLost=true;sceneDebug.textContent=lostMessage;console.warn(lostMessage);applyView();},
+      onContextRestored(){graphicsLost=false;sceneDebug.textContent='3D graphics restored by the browser.';applyView();}
+    });
+    scene3d.tintLegs(LEG_COLORS);scene3d.setBodyZ(LEG_MOTION.bodyZ);window.flyScene=scene3d;
     const driver=createLegDriver(assets.model,assets.vertices);scene3d.setPose(driver.pose);
     const modelLine=`FK self-test ${assets.fkError.toExponential(1)} mm · ${assets.meshCount} meshes · three r${assets.threeRevision}`;
     sceneDebug.textContent=`3D: NeuroMechFly neutral pose · ${modelLine}`;
@@ -218,6 +223,7 @@ viewSelect.onchange=applyView;
     }
 
     function update(){
+      if(graphicsLost)return;
       try{syncPerformance();}catch(error){performance3d=null;seenNotes=performanceNotes;sceneDebug.textContent=`3D keyboard failed: ${error.message}`;return;}
       if(!performance3d){rest();return;}
       const t=currentTime();
@@ -237,11 +243,14 @@ viewSelect.onchange=applyView;
       const now=performance.now();
       if(now-lastDebug>400){
         lastDebug=now;
+        if(scene3d.contextLost)return;
         const touching=LEGS.filter(leg=>phases[leg]==='contact').length;
         sceneDebug.textContent=`3D: ${t.toFixed(2)} s · ${active.length} keys down · ${touching} feet on keys · IK max error ${solved.maxError.toFixed(3)} mm · ${performance3d.stats.assigned}/${performanceNotes.length} notes reach a leg`;
       }
     }
     function tick(){requestAnimationFrame(tick);update();}
+    // Also catch a context that is lost while nothing is changing, when no render is being requested.
+    setInterval(()=>{if(scene3d&&!graphicsLost&&scene3d.contextLost)scene3d.requestRender();},2000);
     flyDebug.step=update; // one synchronous update, for console checks when no frame is scheduled
     requestAnimationFrame(tick);
   }catch(error){
