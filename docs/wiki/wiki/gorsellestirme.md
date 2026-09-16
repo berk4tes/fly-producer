@@ -32,6 +32,10 @@ Eon'un kendi sistemi için araç zinciri kesin: beden [NeuroMechFly](https://neu
 
 Bu, viral sahnelerin önemli noktasını açıklıyor: beyin modeli karar veya düşük boyutlu kontrol sinyali üretiyor; 3B motor bu sinyali inandırıcı bedensel harekete çeviriyor. Piyano tuşuna erişme, bacağın bükülmesi, temas ve kamera ışığı ayrıca tasarlanıyor. Görsel motor kullanmak deneyi sahte yapmaz; hangi kısmın sinir modelinden, hangi kısmın hareket kontrolcüsünden geldiğini doğru adlandırmak gerekir.
 
+### Yerel video doğrulaması
+
+Kullanıcının sağladığı dört ekran kaydı zaman boyunca örneklenerek incelendi. Bira fabrikası videosundaki resmî canlı site doğrudan kontrol edildi: Three.js 0.160.1 ve WebGL canvas kullanıyor. Bu örnek üretken AI videosu veya Unity kaydı değil; tarayıcıda çalışan gerçek zamanlı 3B uygulama. Geometry Dash, split squat ve shawarma kliplerinde de sabit mesh topolojisi, rig hareketi, grid ve kontrol paneli bunların kare-kare AI üretimi yerine 3B uygulama kaydı olduğunu güçlü biçimde gösteriyor. Bu üç klibin kesin motoru görünür kaynakla doğrulanmadı; Three.js/WebGL en güçlü aday, Unity WebGL olasılığı tamamen dışlanamaz. Ayrıntılı kanıt ve sınırlar: [S38](sources/S38.md).
+
 ## Seçilen yol: Three.js canlı sahne + isteğe bağlı Blender render
 
 16 Eylül'de ek kaynak incelemesi önceki Blender önceliğini değiştirdi. EPFL'nin resmî [fly-svg-maker](sources/S36.md) projesi, NeuroMechFly bedenini tarayıcıda Three.js ile çiziyor; gövdenin kinematik ağacını, forward/inverse kinematics kodunu ve lisanslı STL mesh'lerini birlikte sağlıyor. Güncel viral sinek demolarının bir bölümü de açıkça tarayıcı + Three.js + WebGPU kullandığını belirtiyor; bu gözlem [S37](sources/S37.md) kartında sınırlarıyla kaydedildi. Paylaşılan belirli döner/DJ/squat videolarının motoru ise doğrulanmış değil.
