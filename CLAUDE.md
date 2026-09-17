@@ -1,12 +1,13 @@
 # Fly Producer
 
-Measured MaleCNS motor subset (1,045 neurons, 17,224 edges) → simulated LIF activity → three bounded controls → AbletonOSC → Operator. Node only, Windows, Live 12.4.3. No Python, no GPU, no MIDI driver, no Suite beta.
+Measured MaleCNS motor subset (1,045 neurons, 17,224 edges) → simulated LIF activity → three bounded controls → AbletonOSC → Operator. Node only; verified on Windows/Live 12.4.3 and portable to Apple Silicon macOS/Live 12 Suite. Do not claim Mac Live verification until `npm run live-test` passes there. No Python, no GPU, no MIDI driver, no Suite beta.
 
 ## Commands
 
 - `npm start` — app on http://127.0.0.1:4318
 - `npm test` — run after any engine, OSC or server change
 - `npm run doctor` / `npm run sim-test` / `npm run benchmark`
+- `npm run setup:operator` — create ignored local Operator mappings once; never overwrites them
 - `npm run live-test` — only while the app is stopped; both use reply port 11001
 
 ## Current work

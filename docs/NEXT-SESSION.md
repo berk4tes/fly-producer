@@ -1,6 +1,9 @@
 # Sonraki oturum
 
-Neural Free Run gerçek Live setinde doğrulandı. Sıradaki oturumun odağı nota zamanlamasına bağlı görsel ve ilk yaratıcı kayıttır.
+Neural Free Run Windows Live setinde doğrulandı. Apple Silicon macOS kurulum yolu kod ve belgelerde hazırlandı; gerçek Mac Live geri okuması henüz yapılmadı. Sıradaki oturum önce Mac kabul testi, ardından nota zamanlamasına bağlı görsel ve ilk yaratıcı kayıttır.
+
+- [ ] Mac'te Node, AbletonOSC ve Operator setini kur; `npm test`, `npm run doctor` ve uygulama kapalıyken `npm run live-test` çalıştır.
+- [ ] Panelde üç Operator mapping testinin PASS olduğunu ve bir Neural Free Run klibinin tek tur tamamlandığını doğrula.
 
 - [ ] OBS'de 30 saniyelik ekran + ses kaydı alıp geri dinle. Realtek ASIO çıkışının yakalandığını varsayma.
 - [ ] Aynı seed ve ayarlarla circuit/shuffled/random denemelerini kaydet. Ses için Live Resampling/WAV kullan.

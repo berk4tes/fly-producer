@@ -1,10 +1,10 @@
 # Fly Producer
 
-Ölçülmüş bir sinek motor devresinin simüle edilen aktivitesiyle Ableton'da ses tasarımı deneyi. Windows üzerinde çalışır. Live Suite beta, Max for Live, ücretli MIDI controller uygulaması veya harici ses kartı gerektirmez. Hazır deneme seti **Operator kullandığı için Suite gerektirir**; uygulamanın kendisi Live 11+ ve başka bir synth ile de çalışabilir.
+Ölçülmüş bir sinek motor devresinin simüle edilen aktivitesiyle Ableton'da ses tasarımı deneyi. Windows'ta gerçek Live geri okumasıyla doğrulandı; aynı Node/OSC motoru için Apple Silicon macOS kurulumu da hazırdır. Live Suite beta, Max for Live, ücretli MIDI controller uygulaması veya harici ses kartı gerektirmez. Hazır deneme seti **Operator kullandığı için Suite gerektirir**; uygulamanın kendisi Live 11+ ve başka bir synth ile de çalışabilir.
 
 **16 Eylül 2026:** Neural Free Run gerçek Live setinde uçtan uca doğrulandı. Devre aynı zaman çizgisinden 53 ham nota ve üç Operator otomasyonu üretti; klip Live'ın gerçek konumunu izledi, tek tur sonunda durdu ve parametreler başlangıç değerlerine döndü. Nota kilitli sinek-piyano zamanlama prototipi çalışıyor. Yüksek kaliteli 3B karakter, ses dinleyerek öğrenme ve tamamlanmış Reels henüz yok.
 
-## Bu bilgisayarda ilk yapacağın
+## Doğrulanmış Windows bilgisayarında
 
 1. Ableton'da `ableton/EXP-001 Project/EXP-001.als` dosyasını aç. Kurulum sonunda bu set zaten açık bırakıldı.
 2. `Start Fly Producer.cmd` dosyasına çift tıkla. Zaten çalışan uygulama varsa ikinci kez açma. Açılan pencere uygulama çalışırken açık kalsın.
@@ -15,9 +15,24 @@
 7. **Enable Live output**, ardından **Run prepared take**. Klip Live'ın quantization anını bekler, tek tur çalar ve otomatik durur. Stop'a basarsan klip ve otomasyon birlikte durur; yakalanan synth değerleri geri yüklenir.
 8. **Saved compositions** listesinden eski bir üretimi aynı nota ve aktivite zaman çizgisiyle yeniden kurabilirsin. Bu, yeni kamera açısını sonradan çekmek için kullanılır; orijinal WAV yine ayrı saklanmalıdır.
 
-Paneldeki **The fly plays the written keys** sahnesi, hazırlanmış notaların `pitch`, `start` ve `duration` alanlarını kullanır. Bacak bir sonraki notaya önceden gider, nota başladığında doğru tuşa temas eder ve süre sonunda bırakır. Bu 2B sahne senkron kanıtı ve görsel taslak içindir; son Reels karakteri değildir.
+Paneldeki **The fly plays the written keys** sahnesi, hazırlanmış notaların `pitch`, `start` ve `duration` alanlarını kullanır. 3B NeuroMechFly bacakları bir sonraki notaya önceden gider, nota başladığında doğru tuşa temas eder ve süre sonunda bırakır. `Timing debug` seçeneği aynı zamanlamanın 2B kabul görünümüdür. Mevcut 3B sahne teknik prototiptir; son Reels sanat tasarımı değildir.
 
 Bağlantı ayarı: Live Settings → Tempo & MIDI → Control Surface: **AbletonOSC**. Input ve Output: None. Betik bu bilgisayarın User Library/Remote Scripts klasörüne kuruldu ve seçildi. Başka UDP istemcileriyle 11001 portunu paylaşma.
+
+## Apple Silicon MacBook'ta ilk kurulum
+
+1. Node.js 22.12 veya daha yeni Apple Silicon sürümünü kur ve Terminal'de `node --version` ile doğrula.
+2. Repoyu `feature/exp1` dalından klonla veya mevcut kopyada bu dala geç.
+3. Repo kökünde `npm test` ve `npm run doctor` çalıştır. Harici npm paketi kurulmaz.
+4. Live'ı bir kez açıp kapat; ardından `./scripts/install-abletonosc-macos.command` çalıştır. User Library özel konumdaysa yolu ilk argüman olarak ver.
+5. Live'ı tamamen yeniden aç. Settings → Link, Tempo & MIDI altında Control Surface olarak **AbletonOSC** seç; Input ve Output `None` kalsın.
+6. Yeni bir Live Set aç, ilk MIDI track'e Operator ekle ve ilk Session clip slot'unu boş bırak.
+7. `npm run setup:operator` çalıştır. Komut mevcut `config/local.json` dosyasını asla ezmez.
+8. `./Start\ Fly\ Producer.command` çalıştır veya Finder'da `Start Fly Producer.command` dosyasını aç.
+9. Panelde **Connect / rescan Live** ve üç **Test** düğmesini kullan. Hepsi PASS olmadan Live output'u etkinleştirme.
+10. **Create reference phrase** veya **Generate in Live** ile Mac'teki yeni seti oluştur ve kaydet.
+
+macOS kurucusu AbletonOSC'yi `~/Music/Ableton/User Library/Remote Scripts/AbletonOSC` altına kurar, Windows kurucusuyla aynı upstream commit ve SHA-256 doğrulamasını kullanır. İlk macOS oturumunda `npm run live-test` ile gerçek Live geri okuması ayrıca doğrulanmalıdır.
 
 ## Hazır eşlemeler
 
@@ -63,9 +78,9 @@ Kurulum sırasında OBS kaydı alınmadı. Kurulum ekranlarını sonradan tekrar
 
 ## Geliştirme
 
-Node.js 22.12+ gerekir; bu bilgisayarda 24.11.1 ile doğrulandı. Harici npm bağımlılığı yok, `npm install` gerekmez. `npm start` uygulamayı açar. `npm test` veri, simülasyon, OSC ve sınır testlerini; `npm run doctor` yerel kontrolü; `npm run benchmark` yalnız model hız ölçümünü çalıştırır. `npm run live-test` uygulama kapalıyken kullanılmalı; ikisi aynı cevap portunu kullanır.
+Node.js 22.12+ gerekir; Windows'ta 24.11.1 ile doğrulandı. Harici npm bağımlılığı yok, `npm install` gerekmez. `npm start` uygulamayı açar. `npm test` veri, simülasyon, OSC, platform ve sınır testlerini; `npm run doctor` Node, işletim sistemi, yerel config, AbletonOSC ve varlık kontrollerini; `npm run benchmark` yalnız model hız ölçümünü çalıştırır. `npm run setup:operator` örnek Operator eşlemesini yalnız `config/local.json` yoksa oluşturur. `npm run live-test` uygulama kapalıyken kullanılmalı; ikisi aynı cevap portunu kullanır.
 
-Başka Windows bilgisayarı için [kurulum betiği](scripts/install-abletonosc.ps1) sabitlenmiş resmi AbletonOSC arşivini indirir, hash doğrular, mevcut kurulumu ezmeden User Library'ye ekler. Live'ı yeniden açıp Control Surface seçimini yapman gerekir. Normal Live yeterlidir; Fly Lab'ın beta Extensions yolu kullanılmaz.
+Windows için [PowerShell kurucusu](scripts/install-abletonosc.ps1), macOS için [zsh kurucusu](scripts/install-abletonosc-macos.command) sabitlenmiş resmi AbletonOSC arşivini indirir, hash doğrular ve mevcut kurulumu ezmeden User Library'ye ekler. Live'ı tamamen yeniden açıp Control Surface seçimini yapman gerekir. Normal Live yeterlidir; Fly Lab'ın beta Extensions yolu kullanılmaz.
 
 ## Proje hafızası
 

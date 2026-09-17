@@ -1,14 +1,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {createBrain,modelInfo} from './model.js';
 import {AbletonOSC} from './osc.js';
 import {quantile} from './statistics.js';
+import {platformReport,createOperatorConfig} from './platform.js';
+const root=fileURLToPath(new URL('../',import.meta.url));
 const command=process.argv[2]??'doctor';
 const mean=v=>v.reduce((a,b)=>a+b,0)/Math.max(1,v.length);
 const correlation=(a,b)=>{const am=mean(a),bm=mean(b),top=a.reduce((s,x,i)=>s+(x-am)*(b[i]-bm),0),aa=a.reduce((s,x)=>s+(x-am)**2,0),bb=b.reduce((s,x)=>s+(x-bm)**2,0);return top/Math.sqrt(aa*bb)||0;};
 try{
-  if(command==='doctor'){console.log(JSON.stringify({node:process.version,platform:process.platform,model:modelInfo,requirements:'Node only. AbletonOSC for Live output; no MIDI driver needed for parameter control.'},null,2));}
+  if(command==='doctor'){console.log(JSON.stringify({...platformReport(root),model:modelInfo},null,2));}
+  else if(command==='setup-operator'){
+    const target=createOperatorConfig(root);
+    console.log(`Created Operator mapping config: ${target}`);
+    console.log('Connect to Live and use each mapping Test button before enabling output.');
+  }
   else if(command==='sim-test'||command==='benchmark'){
     const start=performance.now(),brain=createBrain();for(let i=0;i<1000;i++)brain.step(10);const s=brain.snapshot();
     const report={model:modelInfo,simulatedSeconds:s.time,wallMs:performance.now()-start,totalSpikes:s.spikes,activity:s.activity,finite:s.activity.every(Number.isFinite),status:s.spikes>0?'PASS':'CHECK'};
@@ -26,5 +34,5 @@ try{
     console.log(JSON.stringify({file,durationSeconds:activity.at(-1).simMs/1000,activitySamples:activity.length,controlStats,correlations,automation},null,2));
   }else if(command==='live-test'){
     const osc=new AbletonOSC();try{await osc.open();await osc.ping();console.log(JSON.stringify({connected:true,version:await osc.query('/live/application/get/version'),tracks:await osc.inventory()},null,2));}finally{osc.close();}
-  }else throw new Error('Commands: doctor, sim-test, benchmark, live-test, take-stats <jsonl>');
+  }else throw new Error('Commands: doctor, setup-operator, sim-test, benchmark, live-test, take-stats <jsonl>');
 }catch(error){console.error(error.message);process.exitCode=1;}

@@ -11,7 +11,8 @@
     "doctor": "node src/cli.js doctor",
     "sim-test": "node src/cli.js sim-test",
     "live-test": "node src/cli.js live-test",
-    "benchmark": "node src/cli.js benchmark"
-    ,"take-stats": "node src/cli.js take-stats"
+    "benchmark": "node src/cli.js benchmark",
+    "take-stats": "node src/cli.js take-stats",
+    "setup:operator": "node src/cli.js setup-operator"
   }
 }

@@ -29,3 +29,7 @@ Kullanıcının gönderdiği altı Reddit tartışması ayrıca incelendi. Gönd
 3B kod uygulaması bu oturumda kullanıcı isteğiyle başlatılmadı. Fable'ın mevcut çalışan motoru ve 2B zamanlama kanıtını bozmadan ilerleyebilmesi için seçilen upstream commit, lisans zinciri, aşamalar, bilimsel etiketler ve kabul ölçütlerini içeren [devir notu](../../FABLE-3D-HANDOFF-2026-09-16.md) eklendi.
 
 Kullanıcının dört yerel viral video kaydı kareler boyunca incelendi. Bira fabrikası projesinin canlı resmî sitesinde Three.js 0.160.1 ve WebGL canvas doğrudan doğrulandı. Diğer üç klibin sabit topoloji, rig, sahne ve UI sürekliliği üretken AI video yerine gerçek zamanlı 3B uygulamayı güçlü biçimde destekliyor; görünür kaynak olmadığı için kesin motor adı verilmedi. Kanıt sınırları [S38](sources/S38.md) kartına işlendi.
+
+## 2026-09-17 — Apple Silicon macOS geçiş yolu
+
+Windows'ta doğrulanmış Node/OSC motorunun platforma özel native bağımlılığı olmadığı kontrol edildi. Apple Silicon MacBook için LF satır sonlu başlatıcı, sabit commit ve SHA-256 doğrulamalı AbletonOSC kurucusu, güvenli Operator config oluşturma komutu ve platform doktor kontrolleri eklendi. Live setleri, take'ler ve kişisel mapping'ler Git dışında kalmaya devam ediyor; Mac'te yeni Operator seti kurulacak. Bu değişiklik kod ve kurulum desteğidir; gerçek macOS Live geri okuması henüz yapılmadı.
