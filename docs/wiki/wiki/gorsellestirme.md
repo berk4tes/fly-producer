@@ -36,21 +36,21 @@ Bu, viral sahnelerin önemli noktasını açıklıyor: beyin modeli karar veya d
 
 Kullanıcının sağladığı dört ekran kaydı zaman boyunca örneklenerek incelendi. Bira fabrikası videosundaki resmî canlı site doğrudan kontrol edildi: Three.js 0.160.1 ve WebGL canvas kullanıyor. Bu örnek üretken AI videosu veya Unity kaydı değil; tarayıcıda çalışan gerçek zamanlı 3B uygulama. Geometry Dash, split squat ve shawarma kliplerinde de sabit mesh topolojisi, rig hareketi, grid ve kontrol paneli bunların kare-kare AI üretimi yerine 3B uygulama kaydı olduğunu güçlü biçimde gösteriyor. Bu üç klibin kesin motoru görünür kaynakla doğrulanmadı; Three.js/WebGL en güçlü aday, Unity WebGL olasılığı tamamen dışlanamaz. Ayrıntılı kanıt ve sınırlar: [S38](sources/S38.md).
 
-## Seçilen yol: Three.js canlı sahne + isteğe bağlı Blender render
+## Seçilen yol: canlı kontrol için Three.js + ana Reel sahnesi için Blender
 
-16 Eylül'de ek kaynak incelemesi önceki Blender önceliğini değiştirdi. EPFL'nin resmî [fly-svg-maker](sources/S36.md) projesi, NeuroMechFly bedenini tarayıcıda Three.js ile çiziyor; gövdenin kinematik ağacını, forward/inverse kinematics kodunu ve lisanslı STL mesh'lerini birlikte sağlıyor. Güncel viral sinek demolarının bir bölümü de açıkça tarayıcı + Three.js + WebGPU kullandığını belirtiyor; bu gözlem [S37](sources/S37.md) kartında sınırlarıyla kaydedildi. Paylaşılan belirli döner/DJ/squat videolarının motoru ise doğrulanmış değil.
+16 Eylül'de bulunan EPFL [fly-svg-maker](sources/S36.md) projesi, NeuroMechFly bedenini tarayıcıda Three.js ile çizmek için kinematik ağaç, forward/inverse kinematics kodu ve lisanslı STL mesh'leri sağladı. Bu nedenle Three.js canlı zamanlama, devre aktivitesi ve kontrol paneli için korunur. Güncel viral sinek demolarının bir bölümü de açıkça tarayıcı + Three.js + WebGPU kullandığını belirtiyor; bu gözlem [S37](sources/S37.md) kartında sınırlarıyla kaydedildi.
 
-Bu nedenle ana yayın ve canlı demo yolu, mevcut `127.0.0.1:4318` arayüzünü gerçek 3B sahneye dönüştürmek. Var olan 2B görünüm zamanlama/debug modu olarak korunacak. İlk sürümde kararlı Three.js WebGL renderer kullanılacak; deneysel WebGPU renderer ancak ölçüm ve uyumluluk testi sonrası değerlendirilecek. Blender yalnız seçilmiş bir take için daha sinematik yakın plan gerekirse aynı olay kaydını yeniden çizen ikinci araç olacak.
+18 Eylül'de yaratıcı hedef netleşti: tarayıcıdaki sahne yararlı fakat tek başına istenen karakter animasyonu ve stüdyo kalitesine ulaşmıyor. Bu nedenle Blender artık ana Reel görüntüsü, karakter rig'i, doğal geçiş animasyonları, ışık, kamera ve çevre üretim aracıdır. Mevcut `127.0.0.1:4318` arayüzü bağlantı, deney kontrolü, canlı telemetri ve zamanlama doğrulama yüzeyi olarak kalır. Blender görüntüsü rastgele bir kurgu değil; web uygulamasının kaydettiği aynı nota, aktivite, synth seçimi ve durum değişikliği olaylarını yeniden oynatır.
 
 ```text
 sinir simülasyonu → pitch/start/duration/velocity + aktivite günlüğü
                   ├→ AbletonOSC → Live/Operator → WAV
-                  └→ canlı performans durumu → Three.js sahne
-                                           ├→ NeuroMechFly mesh + JS IK
-                                           ├→ ayrı piyano tuşları
-                                           └→ OBS → video
-
-seçilmiş take → performans.json → isteğe bağlı Blender replay
+                  ├→ canlı performans durumu → Three.js kontrol/doğrulama
+                  └→ seçilmiş take → performance.json → Blender sahnesi
+                                                       ├→ rig'li sinek
+                                                       ├→ piyano + synth + bilgisayar
+                                                       ├→ nöral aktivite ışıkları/HUD
+                                                       └→ render + Live WAV → Reel
 ```
 
 Nota başlangıcı beat cinsindeyse canlı sahne temas zamanını Live'ın gerçek `playing_position` değerinden alır. Offline Blender replay gerekirse 30 FPS temas karesi şöyle hesaplanır:
@@ -60,23 +60,34 @@ frame = round(startBeat × 60 / BPM × FPS)
 releaseFrame = round((startBeat + durationBeat) × 60 / BPM × FPS)
 ```
 
-Three.js sahnesinde uygulanacak sıra:
+Hibrit sahnede uygulanacak sıra:
 
 1. `fly-svg-maker` içindeki NeuroMechFly model tanımı, STL mesh'leri ve gerekli FK/IK parçaları sabit bir commit'ten alınır; MIT ve Apache-2.0 bildirimleri korunur.
-2. Gövde root'u ile altı bacağın eklem zincirleri Three.js sahnesine yüklenir. Her bacak ucuna ayrı IK hedefi bağlanır.
-3. Her piyano tuşu ayrı nesne olur ve MIDI numarasıyla adlandırılır: `KEY_060`, `KEY_061` gibi.
-4. Mevcut uygulamadaki Live klip konumu, aktif notalar ve bacak atamaları aynı tarayıcı durumundan sahneye verilir. Ses analiziyle nota tahmini yapılmaz.
-5. IK hedefi nota başlangıcından hemen önce ilgili tuşa yaklaşır; `start` anında ayağın ve tuşun teması başlar; `duration` sonunda ikisi birlikte bırakılır.
-6. Geniş akorlarda gövde erişilebilir bölgeye kaydırılır. Aynı bacağı çakışan iki notaya göndermemek için atama önceden çözülür.
-7. 1080×1920 kamera, PBR malzemeler, gölge, stüdyo ışığı ve sade HUD eklenir. İlk kabul testi güzellikten önce nota/temas eşleşmesidir.
+2. Three.js sahnesinde nota/temas zamanlaması ve olay kaydı doğrulanır; bu görünüm operatör/debug aracı olarak kalır.
+3. Aynı gövde Blender'da temiz bir armature'a bağlanır. Altı bacak, baş, abdomen, anten ve kanatlar ayrı kontrol kemiklerine sahip olur.
+4. Her piyano tuşu ayrı nesne olur ve MIDI numarasıyla adlandırılır: `KEY_060`, `KEY_061` gibi. Synth ve bilgisayar ekranındaki seçenekler de kararlı kimlik taşır.
+5. `performance.json` içindeki olaylar Blender Python içe aktarıcısıyla keyframe'lere çevrilir. Ses analiziyle nota tahmini yapılmaz.
+6. IK hedefi nota başlangıcından hemen önce ilgili tuşa yaklaşır; `start` anında ayağın ve tuşun teması başlar; `duration` sonunda ikisi birlikte bırakılır. Ease-in/out, anticipation, follow-through ve küçük gövde ağırlık aktarımı robotikliği azaltır.
+7. İlk çevre tek oda içinde piyano/synth, bilgisayar masası, ekran, kablolar ve bilimsel laboratuvar ışıklarından oluşur. Kamera sabit bir en-boy oranına kilitlenmez; kayıt kadrajı daha sonra seçilir.
 8. `Live` ve `Replay` modları ekranda ayrılır. Offline yeniden çizilen görüntü kullanılırsa videoda `Activity replay` denir.
+
+## Davranış ve animasyon katmanı
+
+Sineğin piyano çaldıktan sonra bilgisayara gidip synth seçmesi mümkündür. İnandırıcı sistem iki katmandan oluşur:
+
+1. **Karar katmanı:** `PLAY_PIANO`, `LISTEN`, `GO_TO_COMPUTER`, `CHOOSE_SYNTH`, `RETURN_TO_KEYS` gibi yüksek seviyeli durumları seçer. İlk sürümde bu seçim anlaşılır kurallar ve devre ölçümleriyle yapılır. Daha sonra birkaç preset arasından ödüle göre seçim yapan küçük bir bandit/pekiştirmeli öğrenme katmanı eklenebilir.
+2. **Hareket katmanı:** yürüme, dönme, ekrana bakma, tuşa uzanma ve bilgisayar kontrolüne dokunma gibi klipleri Blender rig'i, IK ve geçiş animasyonları üretir. Sinir modeli her eklemi tek tek sürmek zorunda değildir.
+
+İlk müzik prodüksiyonu akışı: sinek bir motif çalar → kısa süre dinler → aktivite/ödül durumuna göre bilgisayara döner → gerçek bir preset veya synth seçimi olayı gönderir → ekranda seçim görünür → sinek klavyeye dönüp aynı motifi yeni sesle çalar. Böylece izleyici neden-sonuç zincirini sözlü açıklama olmadan da anlayabilir.
+
+“Öğrendi” kelimesi ancak seçim ağırlıkları birden çok denemede ödülle değişiyorsa kullanılır. İlk kural tabanlı sürüm için doğru cümle “I gave the fly a rule: if the reward drops, change the synth.” olur. Rig animasyonlarının elle hazırlanmış olması, üst seviye kararın modelden gelmesine engel değildir.
 
 ## Alternatif 3B yollar
 
 | Araç | Güçlü yanı | Eksisi | Bu proje için yeri |
 |---|---|---|---|
-| Three.js + NeuroMechFly varlıkları | Mevcut web paneline doğrudan bağlanır; resmî JS FK/IK ve gerçek sinek mesh'i var | Sahne ışığı, piyano ve performans cilası bize ait | Ana canlı ve Reels yolu |
-| Blender | Ücretsiz, sinematik ışık/render, Python ile kesin kare üretimi | Ayrı rig/aktarım ve render süresi | Gerekirse seçilmiş take için sinematik ikinci aşama |
+| Three.js + NeuroMechFly varlıkları | Mevcut web paneline doğrudan bağlanır; resmî JS FK/IK ve gerçek sinek mesh'i var | Karakter oyunculuğu ve sinematik çevre daha zahmetli | Canlı kontrol, telemetri ve zamanlama doğrulama |
+| Blender | Ücretsiz, sinematik ışık/render, güçlü rig/IK/NLA ve Python ile kesin kare üretimi | Ayrı rig/aktarım ve render süresi | Ana Reel karakteri ve stüdyo sahnesi |
 | Unity + Animation Rigging | WebSocket ile canlı veri, IK ve etkileşimli kamera | Proje/asset/rig kurulumu Blender replay'den büyük | Canlı yayın veya indirilebilir uygulama sonrası |
 | Unreal + Control Rig | En yüksek gerçek zamanlı görsel kalite, güçlü full-body IK | Kurulum ve donanım yükü daha yüksek | Sinematik seri büyürse |
 | NeuroMechFly + MuJoCo | Anatomik, eklemli fizik gövdesi ve gerçek temas kuvvetleri | Piyano davranışının kontrolcüsü hazır değil; görünüm sinematik değil | Bilimsel/fizik temelli ikinci sürüm |
@@ -136,7 +147,7 @@ Bu seviyeler mühendislik tahmini; kurulum süresi taahhüdü değildir. Sayısa
 
 ## Reels için görünüm
 
-9:16 kadrajda üstte kısa soru/sonuç, ortada aktivite ve en fazla üç belirgin kontrol, altta duyulan sonucun adı ve küçük Ableton kesiti önerilir. Bütün masaüstünü dikeye küçültmek yerine izleyicinin görebileceği kadar az öğe kullan. Renk bir iş taşısın: girdi, devre çıkışı ve sese giden kontrol tutarlı renklerle ilişkilensin.
+Blender sahnesi başlangıçta 9:16'ya kilitlenmez. Kamera daha geniş güvenli alanla kurulup performans yüksek çözünürlükte alınır; yatay, kare veya dikey kadraj kayıt/edit aşamasında seçilir. Önemli piyano, sinek, bilgisayar ekranı ve aktivite göstergesi merkezdeki kırpılabilir bölgede tutulur. Renk bir iş taşısın: girdi, devre çıkışı ve sese giden kontrol tutarlı renklerle ilişkilensin.
 
 Anatomi başlangıçta 1–2 saniyelik açıklayıcı çekim olabilir. Asıl kanıt, örneğin aktivite artarken filtre değerinin ve duyulan sesin birlikte değişmesi. Gerçekçi parıltı tek başına bu ilişkiyi anlatmaz.
 
@@ -155,6 +166,110 @@ Uygulama sırası:
 3. Her nota başlangıcından kısa süre önce uygun bacağı hedefe taşı; tam `start` anında tuşu aşağı indir; `duration` sonunda kaldır. Velocity, tuş derinliği yerine küçük vuruş hızı ve gövde tepkisini etkileyebilir.
 4. İlk kabul testinde sinek yerine renkli bacak uçları kullan. Videoyu kare kare inceleyip tuş olaylarıyla karşılaştır; zamanlama geçmeden estetik karaktere yatırım yapma.
 5. Rig'li sinek modelini aynı kemik hedeflerine bağla. Gövde dönüşü, kanat titreşimi ve göz hareketi ikincil animasyon olsun; nota doğruluğunu değiştirmesin.
-6. OBS için 1080×1920 kamera, okunur büyük tuşlar ve en fazla birkaç bilgi etiketi hazırla. Canlı mod ve kaydedilmiş take yeniden çizimi ayrı etiketlensin.
+6. Geniş ve kırpılabilir bir ana kamera ile gerekirse ayrı yakın plan kameraları hazırla. En-boy oranı render sırasında seçilebilsin; okunur tuşlar ve en fazla birkaç bilgi etiketi kullan. Canlı mod ve kaydedilmiş take yeniden çizimi ayrı etiketlensin.
 
-İlk yayın görseli web panelinde Three.js ile yapılacak. Daha sinematik sonuç gerekirse aynı olay dosyası Blender'a aktarılabilir; Blender animasyonu canlı değildir ama doğru notaları kare zamanlarına dönüştürebilir. Reels için ana yol: Three.js sahnesinde senkronu kanıtla, Live performansını ve 3B karakteri tek OBS kaydında göster. Offline render kullanılırsa “Activity replay” olarak etiketle.
+Three.js paneli senkronu ve canlı durumu kanıtlamak için kalır. Ana Reel karakter görüntüsü, aynı olay dosyasını kullanan Blender stüdyosundan alınır; doğru notalar kesin karelere dönüştürülür ve Live'dan kaydedilmiş WAV ile birleştirilir. Offline render kullanılırsa “Activity replay” etiketi görünür tutulur.
+
+## Blender görsel ortam kilometre taşı — 18 Eylül 2026
+
+İlk statik stüdyo sahnesi üretildi: geniş ve sonradan kırpılabilir hero kamera,
+NeuroMechFly gövdesi, fiziksel synth tuşları, bilgisayar istasyonu, neural/audio
+duvar ekranı, performans platformu ve sıcak-soğuk stüdyo ışığı aynı kompozisyonda
+yer alıyor. Kaynak sahne `blender/projects/fly_studio_environment_v01.blend`,
+önizleme ise `blender/renders/environment_hero_v01.png` dosyasıdır. Sahne
+`scripts/blender/build_visual_environment.py` ile sıfırdan yeniden üretilebilir.
+
+Bu kare animasyon veya canlı nöron bağlantısı kanıtı değildir. Ekran grafikleri
+bu aşamada yalnızca görsel yer tutucudur. Kabul sırası bilinçli olarak sabitlendi:
+önce statik çevre ve görüntü, sonra doğal karakter animasyonu, en son aynı olay
+günlüğünden gelen nöron/müzik verisinin rig ve ekranlara bağlanması.
+
+Kullanıcı değerlendirmesinden sonra v02 sadeleştirildi. Fiziksel bilgisayar ve
+neural duvar ekranı ilk Reel'den çıkarıldı; yalnız sinek, synth, iki hoparlör,
+platform ve yumuşak arka plan ışığı bırakıldı. İlk videonun okunma hedefi artık
+tek cümledir: sinek tuşlara gerçekten basıyor. Bilimsel bağlam kısa ekran yazısı
+ve caption ile verilecek; çevre dekoruyla yarışmayacaktır.
+
+V03'te dekoratif platform halkaları ve sineğin arkasındaki ışık halkası da
+kaldırıldı. Bunlar veri veya işlev göstermiyordu; final anlatıda yalnız sinek,
+synth ve iki stüdyo monitörü görsel öncelik taşıyor.
+
+İlk Blender hareket kanıtı `fly_studio_animation_v01.blend` içinde üretildi.
+4,8 saniyelik klip 30 FPS'te 145 kare içeriyor. Test edilmiş altı-bacak IK
+çözücüsü dört destek ayağını zeminde tutarken ön iki bacağı minimum-jerk
+yaklaşma, temas, basma ve bırakma yollarıyla tuşlara götürüyor; ilgili fiziksel
+tuş da aşağı iniyor. Baş, iki anten, abdomen, kanatlar ve gövdeye düşük genlikli,
+asimetrik ikincil hareket eklendi. Dışa aktarılan en yüksek IK hedef hatası
+yaklaşık `0.00064 mm`.
+
+Bu klip yalnız hareket kalitesi kanıtıdır; nota veya nöron günlüğünden gelmez.
+Hareket yönü kabul edildikten sonra aynı rig sabit bir referans MIDI zaman
+çizelgesiyle uzatılacak, gerçek devre olayları ise ayrı son aşamada bağlanacaktır.
+
+Aynı animasyona dört kayıt kamerası eklendi: geniş stüdyo, ayak/tuş makrosu,
+önden performans ve üstten deney görünümü. 4,8 saniyelik kısa kanıtta hızlı kurgu
+yerine 1, 55 ve 105. karelerde geniş, makro ve ön kamera arasında üç plan
+kullanılıyor; üst kamera daha uzun kurgu için hazır tutuluyor. Kamera değişimi IK veya nota
+hareketini yeniden hesaplamıyor; bütün açılar aynı yetkili animasyonu izliyor.
+Dört destek bacağı gövdenin küçük ağırlık aktarımlarını taşırken zeminde kalıyor;
+ilk piyano kanıtında yalnız ön çift nota çalıyor. Çok bacaklı müzik rolleri,
+hareketin daha kolay okunacağı davul sahnesine bırakıldı.
+
+Basılan beyaz tuşlara yalnız temas süresince aynı düşük doygunluklu buz mavisi
+vurgu veriliyor. Renk karışımı yüzde 30 ile, ışık yayımı da düşük bir
+değerle sınırlandı; amaç notayı izlettirmek, klavyeyi ışık gösterisine çevirmek
+değil.
+
+Blender render'ı ile nöron arayüzü Blender içinde değil, mevcut web düzeninde
+buluşacak. Render büyük ana sahneyi kaplarken mevcut beyin/motor devresi görünümü
+sağ rayda kalacak. İkisi de ortak saat olarak video oynatma konumunu kullanan tek
+bir kayıtlı take'i tekrar oynatacak. Canlı ve senaryosuz çalışma Three.js görünümü
+ile devam edecek; çevrimdışı Blender tekrarının canlı simülasyon gibi sunulmaması
+için arayüzde `ACTIVITY REPLAY` etiketi bulunacak.
+
+### V04 oda ve v02 uzun hareket kanıtı
+
+V04 çevrede performansı gölgelemeyen oda ipuçları eklendi: dikdörtgen stüdyo
+halısı, iki süpürgelik, tek karanlık pencere ve mevcut geniş akustik paneller.
+Sinek, synth ve iki monitör dışındaki öğeler yalnız arka plan ölçeğinde tutuldu.
+
+V02 hareket kanıtı 12,5 saniye / 376 kareye uzatıldı. Üç kısa çalma ifadesinin
+arasında dinleme durakları; daha yavaş ağırlık aktarımı; doğrudan tuştan tuşa
+ön ayak geçişleri; ayrı baş, anten, abdomen ve cümle sonu kanat hareketleri var.
+Varsayılan zaman çizelgesi tek sabit geniş kamerayı kullanıyor; otomatik kesme
+yok. Tuş makrosu, ön ve üst kameralar yalnız elle kadraj veya ayrı render seçeneği
+olarak dosyada tutuluyor. En yüksek IK hedef hatası yaklaşık `0,018 mm` ölçüldü.
+
+Nöral senkronizasyonun yetkili kaynağı render dosyasının kendisi değildir. Önce
+tek bir kayıtlı take içinde notalar ve örneklenmiş nöral kareler sabitlenir.
+Blender aynı notalardan karelerini üretir; web arayüzü oynatma sırasında
+`video.currentTime` değerini aynı take içindeki nöral kare indeksine dönüştürür.
+Bu nedenle ekranda gösterilen beyin, Blender videosunu üreten deneyle aynıdır.
+Başka bir take seçilirse Blender videosu da yeniden üretilmelidir; senaryosuz
+canlı koşuda ise video yerine Three.js kullanılır.
+
+### V05 açık önlü oda ve ilk veri-bağlı Blender take'i — 19 Eylül 2026
+
+Stüdyo artık kamera tarafında duvar taşımıyor. Arka duvar sineğin arkasında,
+ikinci duvar sineğin sağında; sabit geniş kamera açık önden bakıyor. Bu düzen
+ileride elle seçilecek yakın kadrajları engellemiyor.
+
+`export_neural_take_pose.mjs`, doğrulanmış bir kayıtlı kompozisyonun notalarını
+ve altı motor aktivitesini tek poz önbelleğine dönüştürüyor. İlk kabul girdisi
+Circuit / Raw / seed 1337 oldu: 24 saniye, 721 kare ve 53/53 nota ataması.
+`build_neural_take_preview.py` bu önbelleği aynı v05 odaya bağlayarak
+`fly_studio_neural_take_v01.blend` dosyasını üretti. Poz önbelleğindeki her kare,
+kaynak take içindeki `neuralFrameIndex`, altı aktivite değeri ve normalize
+özellikleri taşır. Sonraki iş bu dosyadan video render almak ve web replay
+oynatıcısının saatini aynı neural kare indeksine bağlamaktır.
+
+Web yerleşiminde Blender performansı geniş sol ana sahneyi, beyin/devre yolu ve
+altı motor çıkışı ise sabit sağ bilgi panelini kaplar. Eski kinematik Three.js ve
+2B çizim yalnız `debug` görünümü olarak seçilebilir. Veri-bağlı Blender dosyası
+artık GLB olarak tarayıcıya yükleniyor; hero kamera, 160 mesh ve 165 nesne
+animasyonu Three.js içinde gerçek zamanlı çiziliyor. Sol animasyon ile sağ panel
+aynı kayıtlı take ve ortak tekrar saatini kullanıyor; panel bu saatten 480 nöral
+kare arasındaki karşılığı seçiyor. Önceki 640×360 GIF yalnız tarihsel fallback
+ve render karşılaştırmasıdır, ana arayüz değildir. Yeni veya farklı bir take için
+GLB animasyonu ayrıca üretilmelidir; mevcut GLB keyfi canlı üretimin görseli gibi
+sunulmaz.

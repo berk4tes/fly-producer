@@ -52,14 +52,16 @@ test('single-leg kinematics and solver reproduce the vendored EPFL forward kinem
   }
 });
 
-test('a foot touches down exactly at note start, holds the pressed key, and lifts exactly at note end',()=>{
+test('a foot touches the surface at note start, eases the key down, then lifts at note end',()=>{
   const entries=[entry(1,1.5)];
   const pressedZ=-KEY.pressDepth;
   assert.equal(legTargetAt(entries,.5,restAt).phase,'rest');
   const approach=legTargetAt(entries,1-.001,restAt);
   assert.equal(approach.phase,'approach');assert.ok(approach.target[2]>=0,'no press before the note starts');
   assert.ok(distance(approach.target,[-.6,0,0])<.01,'the foot is at the key surface just before the start');
-  for(const t of [1,1.2,1.5-1e-9]){const step=legTargetAt(entries,t,restAt);assert.equal(step.phase,'contact');assert.deepEqual(step.target,[-.6,0,pressedZ]);}
+  const first=legTargetAt(entries,1,restAt);assert.equal(first.phase,'contact');assert.deepEqual(first.target,[-.6,0,0]);assert.equal(first.pressure,0);
+  const pressing=legTargetAt(entries,1+LEG_MOTION.press/2,restAt);assert.equal(pressing.phase,'contact');assert.ok(pressing.target[2]<0&&pressing.target[2]>pressedZ);
+  for(const t of [1+LEG_MOTION.press,1.2,1.5-1e-9]){const step=legTargetAt(entries,t,restAt);assert.equal(step.phase,'contact');assert.ok(distance(step.target,[-.6,0,pressedZ])<1e-12);assert.equal(step.pressure,1);}
   const lifting=legTargetAt(entries,1.5,restAt);
   assert.equal(lifting.phase,'release');assert.ok(Math.abs(lifting.target[2]-pressedZ)<1e-9,'release starts from the pressed key');
   assert.ok(legTargetAt(entries,1.5+LEG_MOTION.release/2,restAt).target[2]>pressedZ,'the foot rises after the end');
@@ -69,17 +71,15 @@ test('a foot touches down exactly at note start, holds the pressed key, and lift
   assert.equal(early.phase,'rest','approach starts no earlier than the approach window');
 });
 
-test('foot paths are continuous except the press itself at note start',()=>{
+test('foot paths remain continuous through approach, contact, release and rest',()=>{
   const entries=[entry(.5,.8,-.6,.3),entry(.95,1.2,-.6,-.6),entry(2.5,2.7,1.1,.9,KEY.blackHeight,61)];
-  const starts=new Set(entries.map(e=>e.start));
   let previous=legTargetAt(entries,0,restAt).target,worst=0;
   for(let ms=1;ms<=3500;ms++){
     const t=ms/1000,current=legTargetAt(entries,t,restAt).target,jump=distance(previous,current);
-    const atStart=[...starts].some(start=>Math.abs(t-start)<1e-9);
-    if(atStart)assert.ok(jump<=KEY.pressDepth+.05,`press jump at ${t} was ${jump}`);else worst=Math.max(worst,jump);
+    worst=Math.max(worst,jump);
     previous=current;
   }
-  assert.ok(worst<.08,`largest jump between 1 ms samples was ${worst} mm`);
+  assert.ok(worst<.025,`largest jump between 1 ms samples was ${worst} mm`);
 });
 
 function simulate(style,fps=60){

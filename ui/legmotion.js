@@ -14,6 +14,7 @@ export const LEG_MOTION=Object.freeze({
   approach:.14,   // s, longest time a foot spends travelling to a key and touching down
   minApproach:.04,// s, shortest approach when notes on the same leg come fast
   lift:.35,       // mm above the key top while travelling and hovering
+  press:.055,     // s to ease from first contact to full key depth (avoids an instantaneous foot snap)
   release:.09,    // s to lift off after a note ends
   hover:.3,       // s a foot waits above its last key before going back to rest
   toRest:.2,      // s to return to the rest pose
@@ -62,16 +63,21 @@ export function buildLegSchedule(notes,tempo,keyboard,assignment){
   return schedule;
 }
 
-const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+// Quintic minimum-jerk timing has zero velocity and acceleration at both ends. That matters here:
+// smoothstep still made the small fly limbs visibly kick as an approach or release changed phase.
+const ease=u=>u<=0?0:u>=1?1:Math.max(0,Math.min(1,u*u*u*(10+u*(-15+u*6))));
 const lerp3=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
 const pressedPoint=entry=>[entry.x,entry.y,entry.top-KEY.pressDepth];
 const surfacePoint=entry=>[entry.x,entry.y,entry.top];
 const hoverPoint=(entry,motion)=>[entry.x,entry.y,entry.top+motion.lift];
+const contactPoint=(entry,t,motion)=>lerp3(surfacePoint(entry),pressedPoint(entry),ease((t-entry.start)/motion.press));
+
+export function keyPressureAt(start,t,motion=LEG_MOTION){return ease((t-start)/motion.press);}
 
 function idleTarget(previous,t,restAt,motion){
   if(!previous)return {phase:'rest',pitch:null,target:restAt(t)};
   const since=t-previous.end;
-  if(since<motion.release)return {phase:'release',pitch:previous.pitch,target:lerp3(pressedPoint(previous),hoverPoint(previous,motion),ease(since/motion.release))};
+  if(since<motion.release)return {phase:'release',pitch:previous.pitch,target:lerp3(contactPoint(previous,previous.end,motion),hoverPoint(previous,motion),ease(since/motion.release))};
   if(since<motion.release+motion.hover)return {phase:'hover',pitch:previous.pitch,target:hoverPoint(previous,motion)};
   const back=since-motion.release-motion.hover;
   if(back<motion.toRest)return {phase:'to-rest',pitch:null,target:lerp3(hoverPoint(previous,motion),restAt(t),ease(back/motion.toRest))};
@@ -84,15 +90,16 @@ export function legTargetAt(entries,t,restAt,motion=LEG_MOTION){
   let low=0,high=entries.length-1,index=-1;
   while(low<=high){const middle=(low+high)>>1;if(entries[middle].start<=t){index=middle;low=middle+1;}else high=middle-1;}
   const current=index>=0?entries[index]:null;
-  if(current&&t<current.end)return {phase:'contact',pitch:current.pitch,target:pressedPoint(current)};
+  if(current&&t<current.end)return {phase:'contact',pitch:current.pitch,pressure:keyPressureAt(current.start,t,motion),target:contactPoint(current,t,motion)};
   const next=entries[index+1]??null;
   if(next){
     const since=current?current.end:-Infinity;
     const span=Math.min(motion.approach,Math.max(motion.minApproach,(next.start-since)*.6)),begin=next.start-span;
     if(t>=begin){
-      // Continue from wherever the idle path was when the approach began, travel above the key, then touch down.
-      const from=idleTarget(current,begin,restAt,motion).target,u=(t-begin)/span,hover=hoverPoint(next,motion);
-      const target=u<.6?lerp3(from,hover,ease(u/.6)):lerp3(hover,surfacePoint(next),ease((u-.6)/.4));
+      // One minimum-jerk travel arc replaces the old two-stage "hover, stop, drop" robot motion.
+      const from=idleTarget(current,begin,restAt,motion).target,u=Math.max(0,Math.min(1,(t-begin)/span));
+      const target=lerp3(from,surfacePoint(next),ease(u));
+      target[2]+=motion.lift*Math.sin(Math.PI*u)**2;
       return {phase:'approach',pitch:next.pitch,target};
     }
   }

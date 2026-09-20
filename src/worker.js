@@ -12,5 +12,7 @@ setInterval(()=>{
   const now=performance.now();
   if(running){debt+=now-last;let ticks=0;while(debt>=10&&ticks<10){brain.step(10);debt-=10;ticks++;}}
   last=now;
-  if(now-lastSent>=50){parentPort.postMessage({state:brain.snapshot(),running,lagMs:running?debt:0});lastSent=now;}
+  // An idle page does not need twenty identical snapshots every second. Reset and
+  // stimulus endpoints already publish explicit state; stream frames only while running.
+  if(running&&now-lastSent>=50){parentPort.postMessage({state:brain.snapshot(),running,lagMs:debt});lastSent=now;}
 },10);

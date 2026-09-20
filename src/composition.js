@@ -5,14 +5,42 @@ import {createBrain,CONDITIONS,seededRandom} from './model.js';
 import {AdaptiveReadout,FEATURE_NAMES,extractFeatures} from './readout.js';
 
 export const TICK_MS=10,FRAME_MS=50;
-// 'scored' places the circuit's decisions inside a C minor scale, a 1/16 grid and a chord bed.
+// 'scored' places the circuit's decisions inside the Dark Neural performance profile below.
 // 'raw' removes all three: chromatic pitch, unquantised onset times, no chords and no bass.
 export const STYLES=Object.freeze(['scored','raw']);
 const LEGS=Object.freeze(['LF','LM','LH','RF','RM','RH']);
 const MINOR=[0,2,3,5,7,8,10];
+const D_MINOR=[0,1,3,5,7,8,10];
 const CHORD_OFFSETS=[0,2,4];
 const REGISTER_BASE=[48,60,72];
+// Keep the first reel's visible performance inside a compact two-octave keyboard. Energy still
+// shapes velocity and synth timbre; it must not teleport the fly several octaves between notes.
+const DARK_REGISTER_BASE=[50,50,50];
 const MELODY_SPAN=13; // scale degrees the melodic line can roam, just under two octaves
+export const DARK_NEURAL_PROFILE=Object.freeze({
+  id:'dark-neural-v1',recommendedTempo:104,bars:8,meter:'4/4',gridBeats:.5,physicalVoices:4,
+  tensionThreshold:.78,burstThreshold:.55,
+  sections:Object.freeze([
+    {phase:'anchor',fromBar:1,toBar:2},
+    {phase:'explore',fromBar:3,toBar:4},
+    {phase:'tension',fromBar:5,toBar:6},
+    {phase:'release',fromBar:7,toBar:7},
+    {phase:'home',fromBar:8,toBar:8}
+  ]),
+  velocity:Object.freeze({chord:[56,82],motif:[62,104],bass:[46,70],tension:[28,52]}),
+  modulation:Object.freeze({
+    energy:{label:'Timbre',range:[.25,.60],smoothingMs:450},
+    lr:{label:'Movement',range:[.30,.58],smoothingMs:700},
+    hindFront:{label:'Space',range:[.18,.42],smoothingMs:1200}
+  })
+});
+const DARK_CHORDS=Object.freeze({
+  dm:{name:'Dm(add9)',degree:0,inversion:0,target:.10,voicing:[50,52,57,65],bass:38,tensionPitch:63,next:['bb','gm','eb']},
+  bb:{name:'Bbmaj7/D',degree:5,inversion:1,target:.28,voicing:[50,53,57,58],bass:34,tensionPitch:64,next:['gm','dm']},
+  gm:{name:'Gm9(no5)/F',degree:3,inversion:2,target:.45,voicing:[53,55,57,58],bass:31,tensionPitch:61,next:['bb','as','dm']},
+  eb:{name:'Ebmaj7(#11)/D',degree:1,inversion:1,target:.68,voicing:[50,51,55,57],bass:27,tensionPitch:64,next:['gm','as']},
+  as:{name:'Asus(b9)/D',degree:4,inversion:1,target:.90,voicing:[50,52,57,58],bass:33,tensionPitch:59,next:['dm']}
+});
 // Melodic height reads the RAW left/right balance through this fixed window rather than the
 // adaptive normalized one. The adaptive readout re-ranges itself every ten seconds, which erases
 // the offset steering puts on the signal: measured over 24 s renders, raw lr moves 0.245 to 0.142
@@ -31,6 +59,7 @@ const window01=(value,[low,high])=>clamp((value-low)/(high-low));
 const clamp=(value,low=0,high=1)=>Math.min(high,Math.max(low,value));
 const mean=values=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
 const pitchAt=(degree,base=48)=>base+MINOR[((degree%7)+7)%7]+12*Math.floor(degree/7);
+const darkPitchAt=(degree,base=50)=>base+D_MINOR[((degree%7)+7)%7]+12*Math.floor(degree/7);
 
 // ---- seeded noise -------------------------------------------------------------------------------
 function gaussian(random){let u=0;while(u===0)u=random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*random());}
@@ -225,6 +254,45 @@ export function buildChordEvents({frameBeats,degreeSignal,inversionSignal,energy
   return events;
 }
 
+const rangeMean=(values,frameBeats,startBeat,endBeat)=>{
+  const selected=values.filter((_,index)=>frameBeats[index]>=startBeat&&frameBeats[index]<endBeat);
+  return mean(selected);
+};
+const closestChord=(ids,tension)=>ids.map(id=>({id,distance:Math.abs(DARK_CHORDS[id].target-tension)}))
+  .sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id))[0].id;
+
+// Dark Neural is deliberately a small, legible state machine rather than a free random walk.
+// The circuit chooses among allowed harmonic neighbours by its span-averaged tension. The human
+// authored graph guarantees anchor -> exploration -> tension -> release -> home, while the saved
+// tension values make every choice auditable after the take.
+export function buildDarkChordEvents({frameBeats,tensionSignal,energySignal,burstSignal,lengthBeats,numerator=4,silent}){
+  const boundaries=[0,2,4,6,7,8].map(bar=>Math.min(lengthBeats,bar*numerator));
+  const phases=['anchor','explore','tension','release','home'],events=[];
+  let previous='dm';
+  for(let index=0;index<phases.length;index++){
+    const startBeat=boundaries[index],endBeat=boundaries[index+1];
+    if(!(endBeat>startBeat))continue;
+    const tension=rangeMean(tensionSignal,frameBeats,startBeat,endBeat);
+    const energy=rangeMean(energySignal,frameBeats,startBeat,endBeat);
+    const burst=rangeMean(burstSignal,frameBeats,startBeat,endBeat);
+    let id='dm';
+    if(index===1)id=closestChord(['bb','gm','eb'],tension);
+    else if(index===2)id=closestChord(DARK_CHORDS[previous].next.filter(candidate=>candidate!=='dm'),tension);
+    else if(index===3){
+      const release=DARK_CHORDS[previous].next.filter(candidate=>['bb','gm','dm'].includes(candidate));
+      id=closestChord(release.length?release:['gm','dm'],Math.min(tension,.48));
+    }
+    const chord=DARK_CHORDS[id];
+    const from=frameBeats.findIndex(beat=>beat>=startBeat),toIndex=frameBeats.findIndex(beat=>beat>=endBeat),to=toIndex<0?frameBeats.length:toIndex;
+    const isSilent=silent.slice(Math.max(0,from),Math.max(from+1,to)).every(Boolean);
+    events.push({startBeat,endBeat,phase:phases[index],id,name:chord.name,degree:chord.degree,inversion:chord.inversion,
+      voicing:[...chord.voicing],bass:chord.bass,targetTension:chord.target,tension,energy,burst,silent:isSilent,
+      fifthVoice:!isSilent&&tension>DARK_NEURAL_PROFILE.tensionThreshold&&burst>DARK_NEURAL_PROFILE.burstThreshold});
+    previous=id;
+  }
+  return events;
+}
+
 function summarize(notes,onsets,barsTrace,chordEvents,style){
   const melody=notes.filter(note=>note.source.startsWith('melody')),pitches=melody.map(note=>note.pitch),pitchMean=mean(pitches);
   // Raw style sounds no chords, so it reports none however the harmonic trace reads underneath.
@@ -240,15 +308,15 @@ function summarize(notes,onsets,barsTrace,chordEvents,style){
   };
 }
 
-export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,numerator=4,targetSeconds=24,condition='circuit',style='scored',preRollMs=2000}={}){
+export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=104,numerator=4,targetSeconds=24,condition='circuit',style='scored',preRollMs=2000}={}){
   if(!Number.isFinite(targetSeconds)||targetSeconds<1||targetSeconds>60)throw new RangeError('Target duration must be between 1 and 60 seconds');
   if(!Number.isFinite(tempo)||tempo<40||tempo>300)throw new RangeError('Tempo must be between 40 and 300 BPM');
   if(!Number.isInteger(numerator)||numerator<2||numerator>12)throw new RangeError('Unsupported time-signature numerator');
   if(!Number.isInteger(seed))throw new RangeError('Seed must be an integer');
   if(!CONDITIONS.includes(condition))throw new RangeError('Unsupported condition');
   if(!STYLES.includes(style))throw new RangeError('Unsupported style');
-  const bars=clamp(Math.round(targetSeconds*tempo/(60*numerator)),4,16),lengthBeats=bars*numerator;
-  const beatMs=60000/tempo,barMs=numerator*beatMs,gridBeats=.25;
+  const bars=style==='scored'?DARK_NEURAL_PROFILE.bars:clamp(Math.round(targetSeconds*tempo/(60*numerator)),4,16),lengthBeats=bars*numerator;
+  const beatMs=60000/tempo,barMs=numerator*beatMs,gridBeats=style==='scored'?DARK_NEURAL_PROFILE.gridBeats:.25;
   const durationMs=Math.ceil(lengthBeats*beatMs/FRAME_MS)*FRAME_MS;
   const timeline=renderTimeline({seed,drive,turn,durationMs,preRollMs,condition});
   const {frames}=timeline,frameIndexAt=ms=>Math.min(frames.length-1,Math.floor(ms/FRAME_MS));
@@ -261,9 +329,13 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
   const degreeSignal=shapeFeature(frames.map(frame=>frame.normalized.hindFront),{tauMs:400}).map(value=>window01(value,HARMONY_WINDOW));
   const contourSignal=shapeFeature(frames.map(frame=>window01(frame.raw.lr,LR_WINDOW)),{tauMs:300}).map(value=>window01(value,CONTOUR_WINDOW));
   const energySignal=shapeFeature(frames.map(frame=>frame.normalized.energy),{tauMs:1100}).map(value=>window01(value,REGISTER_WINDOW));
+  const burstSignal=shapeFeature(frames.map(frame=>frame.normalized.burst),{tauMs:240,gain:1.1});
+  const tensionSignal=frames.map((_,index)=>clamp(.5*degreeSignal[index]+.3*energySignal[index]+.2*burstSignal[index]));
   const register=new Hysteresis(),registerByFrame=energySignal.map(value=>register.update(value));
   const frameBeats=frames.map(frame=>frame.time*1000/beatMs);
-  const chordEvents=buildChordEvents({frameBeats,degreeSignal,inversionSignal:contourSignal,energySignal,lengthBeats,minDwellBeats:Math.max(1,numerator/2),silent});
+  const chordEvents=style==='scored'
+    ?buildDarkChordEvents({frameBeats,tensionSignal,energySignal,burstSignal,lengthBeats,numerator,silent})
+    :buildChordEvents({frameBeats,degreeSignal,inversionSignal:contourSignal,energySignal,lengthBeats,minDwellBeats:Math.max(1,numerator/2),silent});
   const chordAt=beat=>chordEvents.find(event=>beat>=event.startBeat&&beat<event.endBeat)??chordEvents.at(-1);
   const notes=[];
 
@@ -271,17 +343,20 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
   if(style==='scored')for(const event of chordEvents){
     const length=event.endBeat-event.startBeat;
     if(event.silent||length<=0)continue;
-    const chord=[event.degree,event.degree+2,event.degree+4].map(degree=>pitchAt(degree,48));
-    for(let i=0;i<event.inversion;i++)chord[i]+=12;chord.sort((a,b)=>a-b);
-    const velocity=clamp(Math.round(48+event.energy*48),40,100);
-    for(const pitch of chord)notes.push({pitch,start:event.startBeat,duration:Math.max(.25,length-.15),velocity,mute:0,source:'chord'});
-    for(let beat=0;beat<length;beat+=2)notes.push({pitch:pitchAt(event.degree,36),start:event.startBeat+beat,duration:Math.min(1.8,length-beat-.1),velocity:clamp(Math.round(52+event.energy*40),44,96),mute:0,source:'bass'});
+    const velocity=Math.round(DARK_NEURAL_PROFILE.velocity.chord[0]+event.energy*(DARK_NEURAL_PROFILE.velocity.chord[1]-DARK_NEURAL_PROFILE.velocity.chord[0]));
+    // Feet strike four keys for a readable chord; the synth's release carries the pad after contact.
+    for(const pitch of event.voicing)notes.push({pitch,start:event.startBeat,duration:Math.min(1.75,length-.15),velocity,mute:0,source:'chord',physical:true,visible:true,chord:event.name,phase:event.phase});
+    notes.push({pitch:event.bass,start:event.startBeat,duration:Math.min(2.5,length-.15),velocity:Math.round(DARK_NEURAL_PROFILE.velocity.bass[0]+event.energy*(DARK_NEURAL_PROFILE.velocity.bass[1]-DARK_NEURAL_PROFILE.velocity.bass[0])),mute:0,source:'bass',physical:false,visible:false,chord:event.name,phase:event.phase});
+    if(event.fifthVoice)notes.push({pitch:DARK_CHORDS[event.id].tensionPitch,start:event.startBeat+.5,duration:Math.min(1.25,length-.65),velocity:Math.round(DARK_NEURAL_PROFILE.velocity.tension[0]+event.tension*(DARK_NEURAL_PROFILE.velocity.tension[1]-DARK_NEURAL_PROFILE.velocity.tension[0])),mute:0,source:'tension',physical:false,visible:false,chord:event.name,phase:event.phase});
   }
 
   // Melodic line: a walk that steps toward a target height set by the left/right balance, so a
   // sustained turn draws the contour up or down. Step size grows with onset strength, which keeps
   // motion mostly stepwise with occasional leaps instead of the jumps a per-frame argmax produced.
-  let melodyDegree=null;const used=new Set();
+  // Live represents one MIDI note per pitch/start pair. If the melody lands on a chord or bass
+  // note that is already sounding at the exact same beat, the key is already played; adding a
+  // second event would be collapsed by Live and make the write/readback safety check fail.
+  let melodyDegree=null;const used=new Set(notes.map(note=>`${note.pitch}:${note.start.toFixed(4)}`));
   for(const onset of onsets){
     const beat=onset.timeMs/beatMs;
     if(beat>=lengthBeats)continue;
@@ -297,25 +372,29 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
     }
     melodyDegree=Math.max(0,Math.min(MELODY_SPAN,melodyDegree));
     const legLevels=LEGS.map(name=>frames[index].normalized[name]),winner=legLevels.indexOf(Math.max(...legLevels));
-    const velocity=clamp(Math.round(64+56*onset.strength),1,127),duration=.2+.3*onset.strength;
+    const darkVelocity=DARK_NEURAL_PROFILE.velocity.motif;
+    const velocity=style==='scored'?Math.round(darkVelocity[0]+onset.strength*(darkVelocity[1]-darkVelocity[0])):clamp(Math.round(64+56*onset.strength),1,127);
+    const duration=style==='scored'?.35+.4*onset.strength:.2+.3*onset.strength;
     let start,pitch;
     if(style==='raw'){
       start=beat; // exact onset time, no grid
       pitch=Math.round(REGISTER_BASE[level]+contourSignal[index]*24); // chromatic, no scale
     }else{
-      const grid=level===0?.5:gridBeats;
+      const grid=gridBeats;
       start=Math.floor(beat/grid)*grid; // the low register uses an eighth-note grid
       const event=chordAt(start);
+      // Never ask the visible performer for a fifth simultaneous foot while the four-note chord
+      // strike is still down. Neural onset events resume as a sparse motif after the attack.
+      if(event&&start<event.startBeat+1.75)continue;
       const onBeat=Math.abs(start-Math.round(start))<1e-9;
       // Pull to a chord tone on downbeats, but only when it is already a step away, so the
       // harmony colours the line without yanking it out of its contour.
       const tone=event?nearestChordTone(melodyDegree,event.degree):melodyDegree;
-      pitch=pitchAt(onBeat&&Math.abs(tone-melodyDegree)<=1?tone:melodyDegree,REGISTER_BASE[level]);
+      pitch=darkPitchAt(onBeat&&Math.abs(tone-melodyDegree)<=1?tone:melodyDegree,DARK_REGISTER_BASE[level]);
     }
     pitch=Math.max(0,Math.min(127,pitch));
     const key=`${pitch}:${start.toFixed(4)}`;if(used.has(key))continue;used.add(key);
-    notes.push({pitch,start,duration,velocity,mute:0,source:'melody',register:level,winner:LEGS[winner],degree:melodyDegree});
-    if(style==='scored'&&level===2&&start+gridBeats<lengthBeats)notes.push({pitch,start:start+gridBeats,duration:.15,velocity:Math.max(1,Math.round(velocity*.7)),mute:0,source:'melody-echo',register:level,winner:LEGS[winner]});
+    notes.push({pitch,start,duration,velocity,mute:0,source:'melody',register:level,winner:LEGS[winner],degree:melodyDegree,physical:true,visible:true});
   }
 
   const barsTrace=[];
@@ -331,8 +410,17 @@ export function generateNeuralComposition({seed=1337,drive=.7,turn=0,tempo=120,n
   }
   for(const note of notes)note.duration=Math.min(note.duration,lengthBeats-note.start);
   notes.sort((a,b)=>a.start-b.start||a.pitch-b.pitch);
-  return {seed,condition,style,drive,turn,tempo,numerator,bars,lengthBeats,durationSeconds:lengthBeats*60/tempo,key:style==='raw'?'none (chromatic)':'C minor',notes,barsTrace,onsets,chordEvents:style==='raw'?[]:chordEvents,statistics:summarize(notes,onsets,barsTrace,chordEvents,style),timeline,
+  // Live shortens a MIDI note when another note of the same pitch starts before it ends. Mirror
+  // that rule before writing the clip so the saved composition, readback and animation timeline
+  // describe the exact notes Live will play.
+  const previousByPitch=new Map();
+  for(const note of notes){
+    const previous=previousByPitch.get(note.pitch);
+    if(previous&&previous.start+previous.duration>note.start)previous.duration=note.start-previous.start;
+    previousByPitch.set(note.pitch,note);
+  }
+  return {seed,condition,style,profile:style==='scored'?DARK_NEURAL_PROFILE.id:null,drive,turn,tempo,numerator,bars,lengthBeats,durationSeconds:lengthBeats*60/tempo,key:style==='raw'?'none (chromatic)':'D minor / Dark Neural',notes,barsTrace,onsets,chordEvents:style==='raw'?[]:chordEvents,statistics:summarize(notes,onsets,barsTrace,chordEvents,style),timeline,
     method:style==='raw'
       ?'Offline readout without a musical scale, timing grid, chords or bass. Triggers: an engineered onset detector on spike delta. Chromatic pitch: raw left/right balance through fixed calibration windows and offline forward/backward smoothing. Register: normalized energy. Velocity, duration and synth ranges remain human-designed mappings. Random/fixed conditions are synthetic baselines.'
-      :'Offline readout inside a human-authored C minor pitch and timing system. Triggers: onset detector on spike delta; velocity: onset strength; register: normalized energy with hysteresis; chord degree: span-averaged, smoothed hind/front balance through a fixed calibration window; inversion: calibrated left/right contour; melody: a stepwise walk following raw left/right balance, pulled toward nearby chord tones on beats. Automation and panel activity come from the same saved pass. Random/fixed conditions are synthetic baselines.'};
+      :'Offline readout inside the human-authored eight-bar Dark Neural profile in D minor. Four visible chord voices follow an allowed transition graph; the selected state minimizes distance to span-averaged neural tension (50% hind/front, 30% energy, 20% burst). A fifth, low-velocity tension voice is audio-only and only appears above fixed tension and burst thresholds. Triggers come from spike-delta onsets; motif velocity comes from onset strength; energy shapes chord velocity and synth automation; contour follows raw left/right balance inside a compact two-octave performance range. Parameter automation and panel activity replay from this same saved pass. Random/fixed conditions are synthetic baselines.'};
 }

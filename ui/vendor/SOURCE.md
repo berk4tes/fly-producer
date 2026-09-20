@@ -1,20 +1,20 @@
 # Vendored third-party sources
 
-Source repository: https://github.com/NeLy-EPFL/fly-svg-maker
+NeuroMechFly source repository: https://github.com/NeLy-EPFL/fly-svg-maker
 Pinned commit: 152506d3471646f009480c81f34aefbaec29a6e5
-Fetched on 2026-09-16 as raw files from that commit, unmodified. Every file was checked against the commit's git blob id (sha1 over `blob <size>\0<bytes>`) listed below. `tests/vendor.test.js` recomputes the sha256 and the git blob id of every file on each test run.
+The NeuroMechFly files and the original Three.js module were fetched on 2026-09-16 as raw files from that commit. The two GLB loader modules were added from the official Three.js `r169` tag and carry the import-only browser patch documented below. Every on-disk file is checked against the recorded git blob id (sha1 over `blob <size>\0<bytes>`) and sha256. `tests/vendor.test.js` recomputes both on each test run.
 
 ## Licenses
 
 - `neuromechfly/fk.js`, `neuromechfly/ik.js`, `neuromechfly/stl.js`: MIT, fly-svg-maker application code. Text in `neuromechfly/LICENSE`.
 - `neuromechfly/model.json`, `neuromechfly/meshes/*.stl`: Apache-2.0. NeuroMechFly v2 body meshes and rigging vendored by fly-svg-maker from NeLy-EPFL/flygym; see `neuromechfly/NOTICE`. Leg joint-angle limits inside model.json come from NeLy-EPFL/sequential-inverse-kinematics (Apache-2.0). Reference: Wang-Chen et al. (2024), NeuroMechFly v2, Nature Methods, https://doi.org/10.1038/s41592-024-02497-y
-- `three/three.module.js`, `three/OrbitControls.js`: MIT, three.js r169 (see `three/VERSION.txt` and `ATTRIBUTION.txt`).
+- `three/three.module.js`, `three/OrbitControls.js`, `three/GLTFLoader.js`, `three/BufferGeometryUtils.js`: MIT, three.js r169 (see `three/VERSION.txt` and `ATTRIBUTION.txt`). The three addon modules only change their bare `three`/upstream-relative import specifiers to same-folder browser paths; their logic is unchanged. The original downloaded sha256 values for OrbitControls, GLTFLoader and BufferGeometryUtils were `80efaadea4f8a636a65fb0bd08bfef62f3d93a0bb94e2e7500f23176c5c07f4e`, `6f1719dcc6a179d30273dfb0de07a8c898a7981f7b08e600b446387f5967371f` and `c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6`.
 - Not taken from upstream: polygon-clipping.js, svg-export.js, viewer.js, index.html, scripts/, Python tooling.
 
 ## Notes
 
 - These files are served read-only under `/vendor/` by `src/server.js` through `src/static-files.js`, which rejects any path that leaves `ui/vendor`.
-- `three/OrbitControls.js` imports the bare specifier `three`, which needs an import map. The panel's Content-Security-Policy blocks inline scripts, so the 3D view uses a small built-in orbit instead and keeps this file unmodified for later use.
+- `three/OrbitControls.js` uses the same import-only browser patch as the other Three.js addons so the studio camera works without an inline import map.
 - Model units are millimetres (`meshScale` 1000), z is up, and the fly faces +x. The scene does not simulate physics; it poses these meshes with the vendored forward kinematics.
 
 ## Files
@@ -67,6 +67,8 @@ Fetched on 2026-09-16 as raw files from that commit, unmodified. Every file was 
 | neuromechfly/model.json | assets/model.json | 89884 | a8e814ea9b0096b5342efce90fcdcb1ee3df8e95 | 6ad88360fdd0264a8a71b5a077b0c72293eaf66c2ae68aa5fc29ffd323e28cc2 | Apache-2.0 |
 | neuromechfly/NOTICE | assets/NOTICE | 597 | ec45748a75eeab5ba83c604c8a3463c37592fe37 | 6f54dbdf48fc7c95ea9b61276471184c822209ed283ff435fcb4d93e347e2bdb | Apache-2.0 |
 | neuromechfly/stl.js | stl.js | 1402 | 06eb1209eeaace0216f3757ac7562264da45f71e | 845580837ebd0c55baa629bcb404f2af872ecd114a0cbdff1dc6f333a991d95d | MIT |
-| three/OrbitControls.js | vendor/three/OrbitControls.js | 32134 | 7360aab9b347eb677b0ea1a18655c5b86626d29d | 80efaadea4f8a636a65fb0bd08bfef62f3d93a0bb94e2e7500f23176c5c07f4e | MIT |
+| three/OrbitControls.js | vendor/three/OrbitControls.js | 32146 | 03c09254ebe102a6845d9d8b32240f7b47a2594f | 6f3052dd8860a60fe6999260d50558ff54609523724c6e374326228e5590cf55 | MIT |
+| three/GLTFLoader.js | examples/jsm/loaders/GLTFLoader.js | 110034 | b795c7c88d3a61b6fedd6b986b9a71a723f98a47 | 608636721ceef7908da50bc3941d861ea7543e87fa459f70785c226e6e008136 | MIT |
+| three/BufferGeometryUtils.js | examples/jsm/utils/BufferGeometryUtils.js | 31780 | de61dca30c744c085040bfe1107a9560e695a7df | 3de832095679e56578beddf70f3e90846a47ec8a886fa8eb21c973cdaef88922 | MIT |
 | three/three.module.js | vendor/three/three.module.js | 1304820 | f0f4a90230d0fdf77cde7da1a17ca79411bc7b94 | 0a3368c165eea773490aec7b77c22de70e3eac288503409256fdbf4d12578416 | MIT |
 | three/VERSION.txt | vendor/three/VERSION.txt | 14 | e7d9cf9d909ec90f1e70fd1acc8c14a679dda765 | c207b006338a29f96143df0c74b9d18b4cc5d023222e0c177687bfd6f1943765 | MIT |

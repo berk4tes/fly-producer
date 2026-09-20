@@ -15,7 +15,7 @@
 7. **Enable Live output**, ardından **Run prepared take**. Klip Live'ın quantization anını bekler, tek tur çalar ve otomatik durur. Stop'a basarsan klip ve otomasyon birlikte durur; yakalanan synth değerleri geri yüklenir.
 8. **Saved compositions** listesinden eski bir üretimi aynı nota ve aktivite zaman çizgisiyle yeniden kurabilirsin. Bu, yeni kamera açısını sonradan çekmek için kullanılır; orijinal WAV yine ayrı saklanmalıdır.
 
-Paneldeki **The fly plays the written keys** sahnesi, hazırlanmış notaların `pitch`, `start` ve `duration` alanlarını kullanır. 3B NeuroMechFly bacakları bir sonraki notaya önceden gider, nota başladığında doğru tuşa temas eder ve süre sonunda bırakır. `Timing debug` seçeneği aynı zamanlamanın 2B kabul görünümüdür. Mevcut 3B sahne teknik prototiptir; son Reels sanat tasarımı değildir.
+Paneldeki ana **Studio 3D** görünümü, Blender'da hazırlanmış açık önlü stüdyoyu GLB olarak Three.js içinde canlı çizer. İlk veri-bağlı sahne Circuit / Raw / seed 1337 için sabitlenmiş 24 saniyelik take'tir; sağdaki nöral panel aynı kayıt saatini izler. Bu GLB başka bir yeni take'in otomatik görseli değildir. `Motion debug` görünümünde 3B NeuroMechFly bacakları hazırlanmış notaların `pitch`, `start` ve `duration` alanlarını kullanır; `Timing debug` aynı zamanlamanın 2B kabul görünümüdür.
 
 Bağlantı ayarı: Live Settings → Tempo & MIDI → Control Surface: **AbletonOSC**. Input ve Output: None. Betik bu bilgisayarın User Library/Remote Scripts klasörüne kuruldu ve seçildi. Başka UDP istemcileriyle 11001 portunu paylaşma.
 
@@ -71,7 +71,9 @@ Kurulum sırasında OBS kaydı alınmadı. Kurulum ekranlarını sonradan tekrar
 
 - 1.045 nöron; 17.224 yönlü kenar; 708.689 ham sinaptik temas. Kaynak verinin 880 nöronunda soma konumu var.
 - Görseldeki konumlar ölçülmüş veriden; renk/aktivite simülasyondan. Bu bir tam beyin görselleştirmesi değil.
-- Sabit C minör cümle yalnız bağlantı testidir. Neural Free Run'da nota başlangıcı, perde, süre ve velocity simüle edilen devre zaman çizgisinden deterministik olarak çıkar. `Raw` kromatik ve kısıtsızdır; `Scored` insanın seçtiği müzikal kuralları uygular. Sistem sesi duymuyor, müziği anlamıyor ve öğrenmiyor.
+- Sabit C minör cümle yalnız bağlantı testidir. Neural Free Run'da nota başlangıcı, perde, süre ve velocity simüle edilen devre zaman çizgisinden deterministik olarak çıkar. `Raw` kromatik ve kısıtsızdır. `Scored`, ilk Reel için 104 BPM önerilen sekiz ölçülük `Dark Neural` profilini uygular: D minör merkezli dört görünür akor sesi, nöral gerilime göre sınırlı akor geçişleri, spike onset'lerinden seyrek motif ve yalnız eşikler birlikte aşılırsa duyulan görünmez beşinci gerilim sesi. Sistem sesi duymuyor, müziği anlamıyor ve öğrenmiyor.
+- Ableton klibi `Prepare new take` sırasında tamamen yazılır; MIDI notaları Live'da çalmadan önce görünür. `Play prepared take` sırasında Live'ın gerçek klip konumu yaklaşık 50 ms aralıkla beyin paneli ve animasyonun ortak saati olur. Ses Live tarafından çalındığı için audio zamanlaması bu görsel sorgu aralığına bağlı değildir.
+- Synth otomasyonu nota üretiminden ayrıdır. Varsayılan nöral kontroller 50 ms karelerden gelir fakat ani sıçramaları önlemek için energy 450 ms, left/right 700 ms ve hind/front 1200 ms ile yumuşatılır; eşleme aralıkları seçilen synth parametresinin güvenli alt/üst yüzdesi olarak kalır.
 - Fly Lab wrapper'ı seed'li yapay uyarım kullanır; hareketli çıktı tek başına biyolojik doğruluk veya fayda kanıtı değildir.
 - Circuit, bağlantıları karıştırılmış `Shuffled`, istatistikleri eşleştirilmiş `Random` ve `Fixed` koşulları hazırdır. Üretilen MIDI + aktivite zaman çizgisi JSON olarak saklanıp yeniden kurulabilir. Ayrı görsel replay, ses geri beslemesi ve öğrenme sonraki işlerdir.
 - Neuroglancer, ilk bağlantının parçası değil. Küçük alt ağın gerçek koordinatlarını doğrudan çizmek ek kurulum istemiyor. Neuroglancer/neuVid daha kapsamlı anatomik çekim için sonra eklenebilir.
@@ -84,6 +86,7 @@ Windows için [PowerShell kurucusu](scripts/install-abletonosc.ps1), macOS için
 
 ## Proje hafızası
 
+- [Yeni sohbet / başka AI için güncel devir notu](docs/AI-HANDOFF-2026-09-20.md)
 - [Güncel durum ve Fable incelemesi](docs/FABLE-REVIEW-2026-09-14.md)
 - [Claude sonrası entegrasyon incelemesi](docs/INTEGRATION-REVIEW-2026-09-16.md)
 - [Test ve kurulum kaydı](docs/SETUP-RESULTS.md)

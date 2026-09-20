@@ -22,6 +22,14 @@ Eon, kendi çalışmasını upload olarak adlandırsa da aynı teknik yazıda be
 
 FlySweeper ve CyberFly yaklaşık 166.700 hücreli modeller tanımlıyor; Atlas yayımlanmış nüfus sayısı için 166.691 ifadesini kullanıyor. Anotasyon/filtreleme farkı yerel veriden doğrulanmadan kesin sebep atanmamalı. İlk projemizin arayüzü, gerçekten yüklenen sürümün sayısını hesaplayıp gösterir. Kaynaklar: [S07](sources/S07.md), [S09](sources/S09.md), [S10](sources/S10.md), [S13](sources/S13.md).
 
+## Nikotin ve dopamin deneyi
+
+Mevcut motor alt ağında ölçülen bir dopamin değişkeni, nikotin farmakokinetiği veya biyolojik reseptör modeli yoktur. Bu yüzden sigaradan her nefeste “sineğin dopamini ölçüldü ve arttı” denemez. İlk uygulama; nefesi tanımlı bir dış uyarım olayı, `dopamineProxy` değerini de tasarlanmış bir nöromodülasyon vekili olarak ele almalıdır.
+
+Bilimsel iddia için nikotin dozu, yükselme/sönme eğrisi, etkilenen devre parametreleri ve davranış çıktısı kaynaklandırılmalıdır. En az üç koşul aynı seed ile karşılaştırılmalıdır: baseline, görsel hareketi aynı fakat etkin dozu sıfır olan sham ve nikotin girdisi. Görsel duman, köz ve tepki animasyonu deney kaydındaki olaylarla senkron olabilir; tek başına biyolojik etkinin kanıtı değildir.
+
+Bu proje akademik bir farmakoloji çalışması olmak zorunda değildir. Eğlenceli Reel sürümünde anlaşılır bir görsel metafor kullanılabilir: her nefes ekrandaki `SIMULATED DOPAMINE` göstergesini yükseltir ve müzikte önceden tanımlanmış bir değişimi tetikler. Bu durumda kısa doğru anlatım “I made each drag raise a simulated dopamine signal, and that signal changes the music.” olur. Baseline/sham/doz-tepki karşılaştırmaları yalnız daha güçlü bilimsel iddia veya ayrı deney videosu yapılacaksa gerekir; ilk yaratıcı videoyu bloklamaz.
+
 ## Video cümlesi kontrolü
 
 | İfade | Kullanılacağı koşul / düzeltme |
@@ -32,6 +40,7 @@ FlySweeper ve CyberFly yaklaşık 166.700 hücreli modeller tanımlıyor; Atlas 
 | Sinek öğrendi | Ne değişti, nasıl ödül verildi, testte ne iyileşti soruları yanıtlanmalı; gerekiyorsa müzikal eşleme katmanı öğrendi denmeli |
 | Beynin tamamı çalışıyor | Yüklenen ağın kapsamı doğrulanmalı; motor alt ağ için kullanılmaz |
 | Sesi dinliyor | Gerçek ses geri beslemesi ve özellik çıkarımı uygulanmış olmalı |
+| Her nefeste dopamini arttı | Gerçek bir ölçüm yoksa kullanılmaz; “modelde nikotin girdisi dopamin vekilini yükseltti” denir |
 | Sinek bunu istedi/düşündü | Mizahi anlatım olarak açıkça çerçevelenmeli; iç deneyim ölçümü gibi sunulmaz |
 | Dünyada ilk | Bu araştırma böyle bir özgünlük iddiasını desteklemiyor; Fly Lab gibi müzik öncülleri mevcut |
 

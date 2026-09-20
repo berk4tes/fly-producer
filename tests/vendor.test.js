@@ -19,7 +19,7 @@ function manifest(){
 
 test('every vendored NeuroMechFly and three.js file keeps the sha256 recorded in SOURCE.md',()=>{
   const rows=manifest();
-  assert.equal(rows.length,49);
+  assert.equal(rows.length,51);
   assert.equal(rows.filter(row=>row.file.endsWith('.stl')).length,39);
   for(const row of rows){
     const bytes=fs.readFileSync(path.join(vendor,row.file));
@@ -34,11 +34,13 @@ test('every vendored NeuroMechFly and three.js file keeps the sha256 recorded in
   assert.match(fs.readFileSync(path.join(vendor,'three','three.module.js'),'utf8').slice(0,400),/REVISION = '169'/);
 });
 
-test('no vendored file outside the manifest, and licenses travel with the code',()=>{
+test('no third-party vendored file is outside the manifest, and licenses travel with the code',()=>{
   const listed=new Set(manifest().map(row=>row.file));
   const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(path.join(dir,entry.name)):[path.relative(vendor,path.join(dir,entry.name)).replaceAll('\\','/')]);
-  const onDisk=walk(vendor).filter(file=>file!=='SOURCE.md');
+  const allFiles=walk(vendor),onDisk=allFiles.filter(file=>file!=='SOURCE.md'&&!file.startsWith('fly-studio/'));
   assert.deepEqual(onDisk.sort(),[...listed].sort());
+  assert.deepEqual(allFiles.filter(file=>file.startsWith('fly-studio/')).sort(),['fly-studio/README.md','fly-studio/fly-studio-neural-take-v01.glb']);
+  assert.equal(fs.readFileSync(path.join(vendor,'fly-studio','fly-studio-neural-take-v01.glb')).subarray(0,4).toString(),'glTF');
   assert.ok(listed.has('neuromechfly/LICENSE')&&listed.has('neuromechfly/NOTICE')&&listed.has('ATTRIBUTION.txt'));
   assert.match(fs.readFileSync(path.join(vendor,'neuromechfly','NOTICE'),'utf8'),/Apache License, Version 2\.0/);
   assert.match(fs.readFileSync(path.join(vendor,'neuromechfly','LICENSE'),'utf8'),/MIT License/);

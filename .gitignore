@@ -12,8 +12,16 @@ config/local.json
 *.mp4
 *.mkv
 *.zip
+*.blend1
+*.blend2
+*.blend3
 __pycache__/
 .DS_Store
 Thumbs.db
+
+blender/renders/*
+!blender/renders/.gitkeep
+blender/cache/*
+!blender/cache/.gitkeep
 
 ableton/*/

@@ -1,6 +1,6 @@
 # Fly Producer working notes
 
-Read README.md, docs/FABLE-REVIEW-2026-09-14.md and docs/SETUP-RESULTS.md before continuing. docs/wiki is the canonical project wiki; earlier outputs outside this repository are snapshots.
+Read README.md, docs/AI-HANDOFF-2026-09-20.md, docs/FABLE-REVIEW-2026-09-14.md and docs/SETUP-RESULTS.md before continuing. docs/wiki is the canonical project wiki; earlier outputs outside this repository are snapshots.
 
 Windows with regular Live 12.4.3 is the verified environment. Apple Silicon macOS with Live 12 Suite is the supported portability target; do not claim real Mac Live verification until `npm run live-test` passes there. UR12 is currently unavailable. English narration for the user's artist account @atesisme. Do not publish content without a request.
 

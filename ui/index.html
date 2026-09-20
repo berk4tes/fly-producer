@@ -1,15 +1,149 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fly Producer</title><link rel="stylesheet" href="/style.css"></head>
-<body><main>
-<header><div><p class="eyebrow">ATĒŞ / EXPERIMENT 001</p><h1>Fly Producer</h1><p>Measured wiring. Simulated activity. Your synth.</p></div><span id="connection" class="badge">LIVE DISCONNECTED</span></header>
-<p class="quickstart"><strong>To make music:</strong> connect Ableton → generate or restore a take → enable output → play once. <strong>To change only a sound:</strong> play your own MIDI clip in Live, enable output, then use Start sound-design take.</p>
-<section class="signal-flow" aria-label="Signal status"><div id="gate-live"><b>1</b><span>ABLETON<br><strong>Disconnected</strong></span></div><i>→</i><div id="gate-output"><b>2</b><span>OUTPUT GATE<br><strong>Off</strong></span></div><i>→</i><div id="gate-model"><b>3</b><span>NEURAL MODEL<br><strong>Stopped</strong></span></div></section>
-<section class="workbench"><div class="neural"><div class="section-title"><h2>Motor circuit</h2><span id="counts">Loading circuit…</span></div><canvas id="brain" width="900" height="600" aria-label="Projection of measured neuron soma positions"></canvas><div class="annotation"><span id="geometry">Measured soma positions</span><span>Simulated rates • drag to rotate</span></div><div id="voices" class="voices"></div></div>
-<div class="controls"><h2>Stimulus & comparison</h2><label>Descending drive <output id="drive-value">0.70</output><input id="drive" type="range" min="0" max="1" value=".7" step=".01"></label><label>Steering input <output id="turn-value">0.00</output><input id="turn" type="range" min="-1" max="1" value="0" step=".01"></label><p class="muted">These are artificial inputs to the model. Change them before generating; they cannot change an already rendered take.</p><label>Signal source<select id="condition"><option value="circuit">Circuit · measured wiring</option><option value="shuffled">Comparison · shuffled wiring</option><option value="random">Comparison · matched random noise</option><option value="fixed">Comparison · fixed controls (0.5)</option></select></label><div class="buttons"><button id="start">Start sound-design take</button><button id="stop">Stop take</button><button id="reset">Reset</button><button id="marker">Mark take</button></div><div class="timing"><span>TIMELINE TIME <strong id="time">0.00 s</strong></span><span id="event-label">SPIKES <strong id="spikes">0</strong></span></div><p id="take">No take recording</p><p id="lag"></p><p id="activity-context" class="muted">Measured positions · simulated rates. No audio feedback or learning.</p></div></section>
-<section class="composer"><div><p class="eyebrow">NOTES + SOUND DESIGN</p><h2>Neural Free Run</h2><p>Prepares a short MIDI phrase, synth controls and activity animation from one saved run. During playback the controls and animation follow the clip’s position in Ableton. The model is rendered in advance, then replayed.</p><p class="honesty"><strong>Scored:</strong> C minor, a 1/16 grid, chords and bass.<br><strong>Raw:</strong> chromatic notes at detected event times, without chords, bass or a musical grid. Both styles still use human-designed detection, smoothing, pitch and parameter mappings. Neither learns or hears the result.</p><p class="muted">Signal source and musical rules are separate choices. Start with Circuit + Raw, then compare Circuit + Scored using the same seed, drive and steering. A new seed changes the model’s artificial stimulation.</p></div><div class="composer-actions"><label>Musical rules<select id="style"><option value="scored">Scored · C minor, grid, chords</option><option value="raw">Raw · chromatic, off-grid, no chords</option></select></label><label>Seed<input id="seed" type="number" min="0" max="2147483647" step="1" value="1337"></label><button id="neural-loop">1 · Generate notes in Live</button><button id="arm-neural">2 · Enable Live output</button><button id="run-neural" class="primary">3 · Play prepared take once</button><button id="neural-stop">Stop neural take</button><output id="composition-summary">No prepared take. Connect Live, then generate or restore one.</output><p class="muted">Saved takes survive restarting the app. Restore inserts a copy into an empty slot; occupied clips stay intact.</p><label>Saved takes<select id="saved-takes"><option value="">Loading…</option></select></label><button id="restore-neural">Restore selected take into Live</button><p class="muted">Telemetry is saved automatically. Record sound and screen separately in Live / OBS.</p></div></section>
-<section class="performance"><div class="section-title"><div><p class="eyebrow">NOTE-LOCKED VISUAL PROTOTYPE</p><h2>The fly plays the written keys</h2></div><label class="view-switch">View<select id="performance-view" autocomplete="off"><option value="3d" selected>3D scene</option><option value="2d">Timing debug</option></select></label><span id="performance-status">Generate or restore a take</span></div><div id="stage" class="stage show-2d"><canvas id="stage3d" class="performance-canvas" aria-label="NeuroMechFly body meshes posed by forward kinematics"></canvas><canvas id="performance" class="performance-canvas" width="1200" height="700" aria-label="Animated fly whose legs press the MIDI notes written into Ableton"></canvas></div><div class="annotation"><span id="performance-range">No MIDI range loaded</span><span id="scene-debug">Loading the 3D model…</span><span>Same note events + same Live-following timeline</span></div><p class="muted">3D scene: measured NeuroMechFly body meshes posed by forward kinematics. Neural activity is mapped to a kinematic performance visualization; no physics is simulated and no note is decided here.</p></section>
-<section class="live"><div class="section-title"><div><p class="eyebrow">ROUTING & SAFETY</p><h2>Ableton automation</h2><p>Choose which neural feature controls each continuous synth parameter.</p></div><button id="connect">Connect / rescan Live</button></div><div id="mappings" class="mapping-grid"></div><div class="buttons"><button id="save">Apply mappings</button><button id="test">Test first automation</button><button id="arm" class="primary">Enable Live output</button><button id="disarm">Disable output</button></div><p class="muted">Low/high are safe fractions of the parameter’s Live API range. “Test” briefly changes Automation 1 even when the output gate is off. Keep device order fixed while output is enabled.</p></section>
-<section class="live reference"><h2>Reference phrase</h2><p>This fixed 16-note clip isolates sound-design changes. Its notes are human-authored, unlike Neural Free Run.</p><div class="buttons"><button id="phrase">Create reference phrase</button><button id="play-phrase">Play reference phrase</button></div><p class="muted">Stop audio with Live’s square Stop button. The panel Stop buttons stop the model and automation.</p></section>
-<aside id="message" role="status">Start the circuit without Live, or connect AbletonOSC on this computer.</aside>
-<footer>MaleCNS motor subset · FlyEM / HHMI Janelia, Cambridge, MRC LMB, Google Research · data CC BY 4.0 · DesktopFly + Fly Lab code MIT</footer>
-</main><script type="module" src="/app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fly Producer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-copy">
+        <h1>ATĒŞ · 001</h1>
+      </div>
+    </header>
+
+    <div class="experience-grid">
+      <main class="performance">
+        <div class="section-title">
+          <div>
+            <h2>Studio</h2>
+          </div>
+          <div class="view-actions">
+            <button id="preview-toggle" class="quiet-action" type="button">Play preview</button>
+            <button id="reset-camera" class="quiet-action" type="button" disabled>Reset camera</button>
+            <label class="view-switch">View
+              <select id="performance-view" autocomplete="off">
+                <option value="studio" selected>Studio 3D</option>
+                <option value="3d">Motion debug</option>
+                <option value="2d">Timing debug</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="stage" class="stage show-studio waiting">
+          <canvas id="blender-stage" class="performance-media" aria-label="Blender-authored fly studio rendered live in the browser"></canvas>
+          <canvas id="stage3d" class="performance-media" aria-label="Live Three.js timing debug view"></canvas>
+          <canvas id="performance" class="performance-media" width="1200" height="700" aria-label="Two-dimensional timing debug view"></canvas>
+          <div class="stage-vignette" aria-hidden="true"></div>
+          <div id="contact-readout" class="contact-readout" aria-label="Current leg and note">Between notes</div>
+          <div id="replay-wait" class="replay-wait"><strong>Loading the studio</strong><span>Preparing the Blender scene and animation.</span></div>
+        </div>
+
+        <div class="performance-footer">
+          <div><span class="mode-pill">LIVE 3D</span><strong id="performance-status">Loading studio animation…</strong></div>
+          <div class="annotation"><span class="camera-help">Drag to orbit · scroll to zoom</span><span id="performance-range">No MIDI range loaded</span><span id="scene-debug">Loading debug renderer…</span></div>
+        </div>
+      </main>
+
+      <aside class="control-rail" aria-label="Neural activity">
+        <section class="neural-dashboard" aria-label="Neural activity">
+          <div class="neural-heading">
+            <div>
+              <h2 id="neural-title">Neural activity</h2>
+            </div>
+            <div class="timing">
+              <span><strong id="time">0.00 s</strong></span>
+            </div>
+          </div>
+
+          <div class="brain-panel">
+            <canvas id="brain" width="900" height="600" aria-label="Measured neuron positions animated by the saved simulated activity"></canvas>
+            <div class="brain-caption">
+              <span>Motor-circuit subset</span>
+              <span>Brighter = more active</span>
+            </div>
+          </div>
+
+          <div class="signal-heading"><span>Signal path</span></div>
+          <div class="circuit-path" aria-label="Simplified motor circuit activity path">
+            <div class="circuit-stage" id="role-descending" title="Descending neurons"><strong>Input</strong><output id="level-descending">0.00</output></div>
+            <i aria-hidden="true">→</i>
+            <div class="circuit-stage" id="role-premotor" title="Premotor neurons"><strong>Processing</strong><output id="level-premotor">0.00</output></div>
+            <i aria-hidden="true">→</i>
+            <div class="circuit-stage" id="role-motor" title="Motor neurons"><strong>Movement</strong><output id="level-motor">0.00</output></div>
+          </div>
+          <div class="motor-heading"><strong>Leg activity</strong><span>Left / Right</span></div>
+          <div id="voices" class="voices" aria-label="Six motor outputs"></div>
+          <p class="muted">Simulated activity · synchronized with the scene</p>
+        </section>
+      </aside>
+    </div>
+    <section class="control-dock" aria-label="Playback and settings">
+      <details class="operator-panel">
+        <summary><strong>Performance controls</strong><span>Open only when connecting Ableton</span></summary>
+        <div class="operator-content">
+        <section class="session-bar" aria-label="Performance workflow">
+          <div class="workflow-copy">
+            <p class="eyebrow">Playback</p>
+            <h2 id="workflow-title">Connect Ableton</h2>
+            <p id="workflow-hint">Open your Live Set, then connect Fly Producer.</p>
+          </div>
+
+          <div class="session-actions">
+            <span id="connection" class="badge">Ableton disconnected</span>
+            <button id="next-action" class="primary next-action">Connect Ableton</button>
+            <button id="neural-stop" class="stop-action">Stop</button>
+          </div>
+
+          <div class="signal-flow" aria-hidden="true" hidden>
+            <div id="gate-live"><b>1</b><span>ABLETON<strong>Disconnected</strong></span></div>
+            <div id="gate-take"><b>2</b><span>MUSIC<strong>Not prepared</strong></span></div>
+            <div id="gate-output"><b>3</b><span>PERFORM<strong>Not ready</strong></span></div>
+          </div>
+
+          <div id="message" role="status">Connect Ableton to play sound. The preview above is silent.</div>
+        </section>
+      <details class="take-settings">
+        <summary><span><span class="eyebrow">NEW TAKE</span><strong>Music and neural settings</strong></span><span>Open</span></summary>
+        <div class="dock-content">
+          <label>Neural source<select id="condition"><option value="circuit">Circuit · measured wiring</option><option value="shuffled">Comparison · shuffled wiring</option><option value="random">Comparison · matched random noise</option><option value="fixed">Comparison · fixed controls</option></select></label>
+          <label>Musical rules<select id="style"><option value="scored">Dark Neural · D minor pad</option><option value="raw">Raw · chromatic and off-grid</option></select></label>
+          <label>Seed<input id="seed" type="number" min="0" max="2147483647" step="1" value="1337"></label>
+          <label>Saved take<select id="saved-takes"><option value="">Loading…</option></select></label>
+          <button id="restore-neural">Restore selected take</button>
+          <output id="composition-summary">No prepared Live take.</output>
+        </div>
+      </details>
+      <details class="circuit-details">
+        <summary><strong>About this simulation</strong><span>Details</span></summary>
+        <div class="simulation-details">
+          <p id="circuit-mode">Measured wiring · simulated activity</p>
+          <p id="activity-context">Measured positions · simulated rates.</p>
+          <p><span id="geometry"></span> · <span id="counts"></span></p>
+          <p id="event-label">SPIKES <strong id="spikes">0</strong></p>
+          <p>Descending <b id="count-descending">—</b> · Premotor <b id="count-premotor">—</b> · Motor <b id="count-motor">—</b> · Sensory <b id="count-sensory">—</b> · Ascending <b id="count-ascending">—</b></p>
+          <p>Measured anatomy, simulated activity and human-designed music and motion mappings. This preview is one saved 24-second take, not a live learning system.</p>
+        </div>
+      </details>
+
+      <details class="advanced-tools live">
+        <summary><span><span class="eyebrow">SETUP</span><strong>Ableton connection and diagnostics</strong></span><span>Open</span></summary>
+        <div class="advanced-grid">
+          <section><h3>Workflow steps</h3><div class="manual-actions"><button id="connect">Connect / rescan Live</button><button id="neural-loop">Prepare new take</button><button id="arm-neural">Enable Live output</button><button id="run-neural">Play prepared take</button></div></section>
+          <section><h3>Manual experiment</h3><label>Descending drive <output id="drive-value">0.70</output><input id="drive" type="range" min="0" max="1" value=".7" step=".01"></label><label>Steering <output id="turn-value">0.00</output><input id="turn" type="range" min="-1" max="1" value="0" step=".01"></label><div class="buttons"><button id="start">Start</button><button id="stop">Stop</button><button id="reset">Reset</button><button id="marker">Marker</button></div><p id="take">No take recording</p><p id="lag"></p></section>
+          <section class="routing"><h3>Ableton automation</h3><div id="mappings" class="mapping-grid"></div><div class="buttons"><button id="save">Apply mappings</button><button id="test">Test first</button><button id="arm">Enable output</button><button id="disarm">Disable output</button></div></section>
+          <section><h3>Reference phrase</h3><p>This fixed clip tests the connection. It is not neural-generated.</p><div class="buttons"><button id="phrase">Create phrase</button><button id="play-phrase">Play phrase</button></div></section>
+        </div>
+      </details>
+        </div>
+      </details>
+    </section>
+
+    <footer>Measured positions + simulated activity + human-designed musical and motion mappings</footer>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

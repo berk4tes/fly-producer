@@ -7,6 +7,7 @@ const CONTENT_TYPES=Object.freeze({
   '.js':'text/javascript',
   '.json':'application/json',
   '.stl':'model/stl',
+  '.glb':'model/gltf-binary',
   '.md':'text/markdown; charset=utf-8',
   '.txt':'text/plain; charset=utf-8'
 });

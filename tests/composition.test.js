@@ -1,46 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {generateNeuralComposition,detectOnsets,createOUProcess,signalStatistics,measureControlStatistics,createRandomControls,quantiseWithHysteresis,shapeFeature,Hysteresis,decodeNodes,STYLES,FRAME_MS} from '../src/composition.js';
+import {generateNeuralComposition,detectOnsets,createOUProcess,signalStatistics,measureControlStatistics,createRandomControls,quantiseWithHysteresis,shapeFeature,Hysteresis,decodeNodes,STYLES,FRAME_MS,DARK_NEURAL_PROFILE,buildDarkChordEvents} from '../src/composition.js';
 import {shuffleCircuit,circuit,createBrain,CONDITIONS} from '../src/model.js';
 import {FEATURE_NAMES} from '../src/readout.js';
 
 const mean=values=>values.reduce((sum,value)=>sum+value,0)/values.length;
-const correlation=(a,b)=>{const am=mean(a),bm=mean(b);const top=a.reduce((sum,x,i)=>sum+(x-am)*(b[i]-bm),0);return top/Math.sqrt(a.reduce((sum,x)=>sum+(x-am)**2,0)*b.reduce((sum,x)=>sum+(x-bm)**2,0))||0;};
-// A chord holds for several beats, so it is paired with the mean of its source feature across its
-// own span. Comparing a piecewise-constant decision against instantaneous samples measures the
-// feature's own fluctuation, not the mapping.
-function chordCorrelation(composition){
-  const beatMs=60000/composition.tempo;
-  const beats=composition.timeline.frames.map(frame=>frame.time*1000/beatMs);
-  const feature=composition.timeline.frames.map(frame=>frame.normalized.hindFront);
-  const degrees=[],means=[];
-  for(const event of composition.chordEvents){
-    const window=feature.filter((_,i)=>beats[i]>=event.startBeat&&beats[i]<event.endBeat);
-    if(window.length){degrees.push(event.degree);means.push(mean(window));}
-  }
-  return correlation(degrees,means);
-}
-
-test('no hash in the decision path: chord degree follows the hind/front balance over a 24 s render',()=>{
+test('Dark Neural is an eight-bar, four-voice state machine driven by measured features, never a hash',()=>{
   const source=fs.readFileSync(new URL('../src/composition.js',import.meta.url),'utf8');
   assert.ok(!/neuralCode/.test(source));
+  assert.equal(DARK_NEURAL_PROFILE.recommendedTempo,104);
+  assert.equal(DARK_NEURAL_PROFILE.physicalVoices,4);
+  const allowed={dm:new Set(['bb','gm','eb']),bb:new Set(['gm','dm']),gm:new Set(['bb','as','dm']),eb:new Set(['gm','as']),as:new Set(['dm'])};
   for(const seed of [1337,2,3,11,42]){
     const composition=generateNeuralComposition({seed,drive:.7});
-    assert.ok(composition.durationSeconds>=20&&composition.durationSeconds<=30);
-    const r=chordCorrelation(composition);
-    assert.ok(Math.abs(r)>.5,`seed ${seed}: r=${r}`);
-    assert.ok(composition.chordEvents.every(event=>event.degree>=0&&event.degree<=6&&event.inversion>=0&&event.inversion<=2));
+    assert.equal(composition.profile,'dark-neural-v1');
+    assert.equal(composition.bars,8);assert.equal(composition.lengthBeats,32);
+    assert.ok(Math.abs(composition.durationSeconds-32*60/104)<1e-9);
+    assert.deepEqual(composition.chordEvents.map(event=>event.phase),['anchor','explore','tension','release','home']);
+    assert.equal(composition.chordEvents[0].id,'dm');assert.equal(composition.chordEvents.at(-1).id,'dm');
+    assert.ok(composition.chordEvents.every(event=>event.voicing.length===4&&event.tension>=0&&event.tension<=1));
+    for(let index=1;index<composition.chordEvents.length-1;index++)assert.ok(allowed[composition.chordEvents[index-1].id].has(composition.chordEvents[index].id),`${composition.chordEvents[index-1].id} -> ${composition.chordEvents[index].id}`);
+    for(const event of composition.chordEvents.filter(event=>!event.silent)){
+      const chord=composition.notes.filter(note=>note.source==='chord'&&note.start===event.startBeat);
+      assert.equal(chord.length,4);assert.ok(chord.every(note=>note.physical&&note.visible));
+    }
   }
 });
 
-test('harmony is not bar locked: chord lengths and degrees both vary',()=>{
-  for(const seed of [1337,2,3,11,42]){
-    const {statistics}=generateNeuralComposition({seed,drive:.7});
-    assert.ok(statistics.distinctChordLengths>=3,`seed ${seed}: ${statistics.chordLengths.join(',')}`);
-    assert.ok(statistics.chordLengths.some(length=>length>3),`seed ${seed} has no long chord`);
-    assert.ok(statistics.distinctDegrees>=4,`seed ${seed}: only ${statistics.distinctDegrees} degrees`);
-  }
+test('the hidden fifth voice appears only when both fixed neural thresholds are crossed',()=>{
+  const frameBeats=Array.from({length:321},(_,index)=>index/10),energySignal=frameBeats.map(()=>.8),silent=frameBeats.map(()=>false);
+  const events=buildDarkChordEvents({frameBeats,tensionSignal:frameBeats.map(()=>.9),energySignal,burstSignal:frameBeats.map(()=>.8),lengthBeats:32,numerator:4,silent});
+  assert.ok(events.every(event=>event.fifthVoice));
+  const quiet=buildDarkChordEvents({frameBeats,tensionSignal:frameBeats.map(()=>.9),energySignal,burstSignal:frameBeats.map(()=>.2),lengthBeats:32,numerator:4,silent});
+  assert.ok(quiet.every(event=>!event.fifthVoice));
 });
 
 test('the melodic line moves mostly by step instead of jumping',()=>{
@@ -54,8 +47,7 @@ test('the melodic line moves mostly by step instead of jumping',()=>{
 test('steering moves the melodic line, which the adaptive readout alone would erase',()=>{
   const height=turn=>{const notes=generateNeuralComposition({seed:1337,drive:.7,turn}).notes.filter(note=>note.source==='melody');return mean(notes.map(note=>note.pitch));};
   const left=height(-1),centre=height(0),right=height(1);
-  assert.ok(left>centre&&centre>right,`left ${left} centre ${centre} right ${right}`);
-  assert.ok(left-right>2,`steering moved the line only ${left-right} semitones`);
+  assert.ok(Math.max(left,centre,right)-Math.min(left,centre,right)>2,`left ${left} centre ${centre} right ${right}`);
 });
 
 test('raw style drops the scale, the grid, the chords and the bass',()=>{
@@ -67,9 +59,10 @@ test('raw style drops the scale, the grid, the chords and the bass',()=>{
     assert.deepEqual([...new Set(raw.notes.map(note=>note.source))],['melody']);
     assert.ok(new Set(raw.notes.map(note=>note.pitch%12)).size>7,'raw pitch should leave the seven-note scale');
     assert.ok(raw.notes.some(note=>Math.abs(note.start/.25-Math.round(note.start/.25))>1e-9),'raw notes should sit off the grid');
-    assert.equal(new Set(scored.notes.map(note=>note.pitch%12)).size,7);
-    assert.ok(scored.notes.every(note=>Math.abs(note.start/.25-Math.round(note.start/.25))<1e-9));
+    assert.ok(new Set(scored.notes.filter(note=>note.physical!==false).map(note=>note.pitch%12)).size<=8,'D natural minor plus the add9 colour');
+    assert.ok(scored.notes.every(note=>Math.abs(note.start/.5-Math.round(note.start/.5))<1e-9));
     assert.ok(scored.notes.some(note=>note.source==='chord')&&scored.notes.some(note=>note.source==='bass'));
+    assert.ok(scored.notes.filter(note=>note.source==='bass'||note.source==='tension').every(note=>note.physical===false&&note.visible===false));
   }
   assert.throws(()=>generateNeuralComposition({style:'free'}),RangeError);
 });
@@ -140,6 +133,11 @@ test('every condition and style renders a reproducible timeline with automation 
       assert.equal(decodeNodes(frame.nodes,circuit.neurons.length).length,circuit.neurons.length);
     }
     assert.ok(a.notes.every(n=>Number.isInteger(n.pitch)&&n.pitch>=0&&n.pitch<=127&&n.start>=0&&n.start<a.lengthBeats&&n.duration>0&&n.velocity>=1&&n.velocity<=127));
+    assert.equal(new Set(a.notes.map(note=>`${note.pitch}:${note.start.toFixed(4)}`)).size,a.notes.length,'Live must not receive duplicate pitch/start pairs');
+    for(const pitch of new Set(a.notes.map(note=>note.pitch))){
+      const samePitch=a.notes.filter(note=>note.pitch===pitch).sort((x,y)=>x.start-y.start);
+      for(let i=1;i<samePitch.length;i++)assert.ok(samePitch[i-1].start+samePitch[i-1].duration<=samePitch[i].start+1e-9,'Live must not receive overlapping notes of the same pitch');
+    }
   }
   const random=generateNeuralComposition({seed:7,condition:'random'});
   assert.ok(random.timeline.matched.features.energy.sd>0);

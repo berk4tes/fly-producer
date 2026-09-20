@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import dgram from 'node:dgram';
 import {AbletonOSC,encodeOSC,decodeOSC} from '../src/osc.js';
-import {parameterValue} from '../src/mapping.js';
+import {parameterValue,shapeControl,smoothControl} from '../src/mapping.js';
 test('OSC bytes match the protocol, including Unicode and float values',()=>{
   assert.equal(encodeOSC('/x',[1]).toString('hex'),'2f7800002c69000000000001');
   const m=decodeOSC(encodeOSC('/test',[0,-3,.25,'Atēş']));assert.deepEqual(m,{address:'/test',args:[0,-3,.25,'Atēş']});
@@ -10,7 +10,12 @@ test('OSC bytes match the protocol, including Unicode and float values',()=>{
 });
 test('mapping respects device range and rejects invalid limits',()=>{
   assert.equal(parameterValue(.5,{min:100,max:2100,low:.2,high:.8}),1100);
+  assert.equal(parameterValue(.25,{min:0,max:1,low:0,high:1,curve:'smooth'}),.15625);
+  assert.equal(shapeControl(.5,'smooth'),.5);
+  const moved=smoothControl(.2,.8,50,450);assert.ok(moved>.2&&moved<.3);
+  assert.equal(smoothControl(undefined,.8,Infinity,450),.8);
   assert.throws(()=>parameterValue(.5,{min:0,max:1,low:.9,high:.1}));
+  assert.throws(()=>shapeControl(.5,'hard'));
 });
 test('OSC can receive replies from a separate UDP peer and times out without one',async()=>{
   const peer=dgram.createSocket('udp4');await new Promise(r=>peer.bind(0,'127.0.0.1',r));

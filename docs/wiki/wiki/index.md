@@ -6,7 +6,7 @@
 
 ## Şu anki sonuç
 
-Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run gerçek Live setinde uçtan uca geçti: devre zaman çizgisi 53 ham nota ve üç Operator otomasyonu üretti; Live konumu izlendi, klip tek tur sonunda durdu ve değerler geri geldi. Circuit, Shuffled, dağılımı eşleştirilmiş Random ve Fixed koşulları; Raw/Scored üretim; kayıtlı kompozisyonu geri kurma hazır. [Kurulum](../../../README.md), [entegrasyon incelemesi](../../INTEGRATION-REVIEW-2026-09-16.md), [yerel doğrulama](../../SETUP-RESULTS.md). 2B sinek-piyano görünümü nota senkronunu doğruladı. Sıradaki ana iş, resmî NeuroMechFly varlıklarını ve JS kinematiğini kullanan canlı Three.js sahne; ardından OBS/WAV çekimi ve dinleyerek değerlendirme. Öğrenme daha sonraki aşama.
+Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run gerçek Live setinde uçtan uca geçti: devre zaman çizgisi 53 ham nota ve üç Operator otomasyonu üretti; Live konumu izlendi, klip tek tur sonunda durdu ve değerler geri geldi. Circuit, Shuffled, dağılımı eşleştirilmiş Random ve Fixed koşulları; Raw/Scored üretim; kayıtlı kompozisyonu geri kurma hazır. [Kurulum](../../../README.md), [entegrasyon incelemesi](../../INTEGRATION-REVIEW-2026-09-16.md), [yerel doğrulama](../../SETUP-RESULTS.md). 19 Eylül'de v05 açık önlü Blender stüdyosu ve ilk kayıtlı-take animasyon köprüsü üretildi: Circuit/Raw kaydındaki 53 notanın tamamı 721 karelik Blender poz önbelleğine bağlandı. Aynı sahne şimdi GLB olarak web arayüzünde canlı çiziliyor; sol animasyon ve sağdaki nöral panel aynı 24 saniyelik kayıtlı take saatini kullanıyor. 20 Eylül'de açık renkli kayıt arayüzüne geçildi; sağ sütun yalnız nöral aktiviteyi gösteriyor, Ableton iş akışı aşağıda ve aktif bacak ile tuş aynı renkte bağlanıyor. Aynı gün ilk Reel için 8 ölçülük `Dark Neural` müzik profili eklendi: 104 BPM önerisi, D minör merkezli dört görünür ses, nöral gerilimle sınırlı akor geçişleri, seyrek motif ve eşik tabanlı görünmez beşinci ses. Synth kontrolleri 450/700/1200 ms ayrı hızlarda yumuşatılıyor. Bu yeni profil otomatik testten geçti; gerçek Mac Live + synth ses kabulü henüz yapılmadı. Ödül düğmeleri, öğrenme ve nikotin anlatısı sonraki aşamadır.
 
 ## Okuma rotaları
 
@@ -17,7 +17,7 @@ Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run ger�
 | İngilizce ne söyleyeceğim, ne çekeceğim? | [Zaman kodlu senaryolar](reels-senaryolari.md) |
 | OBS ve Ableton sesini kaydetmek | [Kayıt planı](obs-kayit-plani.md) |
 | Simülasyonun sese etkisi nasıl kurulacak? | [Teknik mimari](mimari.md) |
-| 3B, Neuroglancer ve sonradan animasyon | [Görselleştirme](gorsellestirme.md) |
+| Blender stüdyosu, canlı 3B, Neuroglancer ve animasyon | [Görselleştirme](gorsellestirme.md) |
 | Davulcu sinek ve olası VST ürünü | [Drum/VST yol haritası](drum-vst-yol-haritasi.md) |
 | Sonucu tekrar oynatmak / süreci kaybetmemek | [Deney ve kayıt mimarisi](deney-ve-kayit.md) |
 | Gönderilen 11 kaynaktan hangisi işe yarıyor? | [Kaynak karşılaştırması ve inceleme kapsamı](kaynak-karsilastirma.md) |
@@ -27,6 +27,7 @@ Windows + Live 12.4.3 yolu çalışıyor. 16 Eylül 2026'da Neural Free Run ger�
 
 ## Çalışma dosyaları
 
+- [Başka AI/yeni sohbet için güncel devir notu](../../AI-HANDOFF-2026-09-20.md)
 - [Planlanmış ilk deney](../experiments/EXP-001-plan.md)
 - [Yeni deney şablonu](../templates/deney.md)
 - [Yeni kaynak şablonu](../templates/kaynak.md)

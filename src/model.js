@@ -7,12 +7,15 @@ const bytes=fs.readFileSync(new URL('../vendor/fly-lab/data/locomotor_circuit.js
 export const circuit=JSON.parse(bytes);
 if(!validateLocomotorCircuit(circuit))throw new Error('Circuit validation failed');
 if(circuit.rawSynapseCounts.length!==circuit.edges.length)throw new Error('Contact count alignment failed');
+const roles=[...new Set(circuit.neurons.map(neuron=>neuron.role))];
+const roleCounts=Object.freeze(Object.fromEntries(roles.map(role=>[role,circuit.neurons.filter(neuron=>neuron.role===role).length])));
+export const roleIndices=Object.freeze(Object.fromEntries(roles.map(role=>[role,Object.freeze(circuit.neurons.flatMap((neuron,index)=>neuron.role===role?[index]:[]))])));
 export const modelInfo=Object.freeze({
   neurons:circuit.neurons.length,edges:circuit.edges.length,
   contacts:circuit.rawSynapseCounts.reduce((a,b)=>a+b,0),
   located:circuit.neurons.filter(n=>Array.isArray(n.annotations?.somaLocation)&&n.annotations.somaLocation.length===3).length,
   sha256:crypto.createHash('sha256').update(bytes).digest('hex'),
-  voices:VOICES,scope:'Measured MaleCNS motor subset · simulated activity',
+  voices:VOICES,roleCounts,scope:'Measured MaleCNS motor subset · simulated activity',
   sourceCommit:'631ada7f1e074581ac986e91c7e68ad7074fedb1'
 });
 export const geometry=circuit.neurons.flatMap((n,index)=>Array.isArray(n.annotations?.somaLocation)?[{index,id:n.id,position:n.annotations.somaLocation,role:n.role}]:[]);

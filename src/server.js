@@ -4,8 +4,8 @@ import path from 'node:path';
 import {Worker} from 'node:worker_threads';
 import {fileURLToPath} from 'node:url';
 import {AbletonOSC} from './osc.js';
-import {modelInfo,geometry,createBrain,CONDITIONS} from './model.js';
-import {parameterValue,validIndex} from './mapping.js';
+import {modelInfo,geometry,roleIndices,createBrain,CONDITIONS} from './model.js';
+import {parameterValue,smoothControl,validIndex} from './mapping.js';
 import {TakeLog} from './telemetry.js';
 import {AdaptiveReadout,changedEnough,DEFAULT_FEATURES,FEATURE_NAMES} from './readout.js';
 import {generateNeuralComposition,measureControlStatistics,createRandomControls,decodeNodes,STYLES} from './composition.js';
@@ -17,6 +17,11 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const configFile=path.join(root,'config','local.json');
 const phraseName='EXP-001 | human-authored test phrase';
 const neuralName='EXP-002 | neural free run';
+const replayPoseFile=path.join(root,'blender','cache','neural_take_animation.json');
+const replayVideoFile=path.join(root,'blender','renders','neural_take_v01_preview.mp4');
+const replayPosterFile=path.join(root,'blender','renders','neural_take_v01_poster.png');
+const replayBoundGifFile=path.join(root,'blender','renders','neural_take_v01_preview.gif');
+const replayMotionGifFile=path.join(root,'blender','renders','piano_animation_v02.gif');
 const port=Number(process.env.FLY_PORT??4318),host='127.0.0.1';
 const clients=new Set();const osc=new AbletonOSC();
 let oscReady=false,connected=false,liveEnabled=false,lastError='',inventory=[],mappings=[],take=null;
@@ -24,9 +29,34 @@ let latest={state:createBrain().snapshot(),running:false,lagMs:0},condition='cir
 let worker=new Worker(new URL('./worker.js',import.meta.url));
 const readbacks=new Map(),originals=new Map();
 const readout=new AdaptiveReadout(),lastSent=new Map();
+const defaultSmoothing=Object.freeze({energy:450,lr:700,hindFront:1200,burst:250,LF:350,LM:350,LH:350,RF:350,RM:350,RH:350});
 let featureState={raw:{},normalized:{},bounds:{}},neuralClip=null,neuralTimeline=null,neuralNotes=null,activeClip=null,playback=null,randomControls=null,lastSimTime=0,lastTargetValidation=0;
+let controlMemory=[],lastControlTime=null;
 const status=()=>({...latest,controls,condition,conditions:CONDITIONS,features:featureState,connected,liveEnabled,mappings,readbacks:Object.fromEntries(readbacks),takeId:take?.id??null,neuralClip,playback:!!playback,playbackPhase:playback?.phase??null,error:lastError});
 function broadcast(){const payload='data: '+JSON.stringify(status())+'\n\n';for(const client of clients){if(client.writableLength>512000){client.destroy();clients.delete(client);}else client.write(payload);}}
+function replayPayload(){
+  if(!fs.existsSync(replayPoseFile))return {available:false,videoAvailable:false};
+  const pose=JSON.parse(fs.readFileSync(replayPoseFile,'utf8'));
+  const source=path.basename(pose.sourceTake??'');
+  const composition=readComposition(path.join(root,'takes'),source);
+  const fallbackBound=fs.existsSync(replayBoundGifFile),fallbackFile=fallbackBound?replayBoundGifFile:replayMotionGifFile;
+  return {available:true,videoAvailable:fs.existsSync(replayVideoFile),videoUrl:'/media/neural-take.mp4',posterUrl:'/media/neural-take-poster.png',
+    fallbackAvailable:fs.existsSync(fallbackFile),fallbackBound,fallbackUrl:'/media/blender-motion-preview.gif',fallbackDuration:fallbackBound?pose.duration:11.28,
+    sourceTake:pose.sourceTake,duration:pose.duration,fps:pose.fps,tempo:composition.tempo,condition:pose.condition,style:pose.style,seed:pose.seed,
+    assignment:pose.assignment,maximumIkError:pose.maximumIkError,events:pose.events??[],notes:composition.notes,timeline:composition.timeline};
+}
+function serveMedia(req,res,file,type){
+  if(!fs.existsSync(file)){res.writeHead(404);res.end();return;}
+  const size=fs.statSync(file).size,range=req.headers.range;
+  res.setHeader('Accept-Ranges','bytes');res.setHeader('Content-Type',type);res.setHeader('Cache-Control','no-cache');
+  if(!range){res.setHeader('Content-Length',size);fs.createReadStream(file).pipe(res);return;}
+  const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+  if(!match){res.writeHead(416,{'Content-Range':`bytes */${size}`});res.end();return;}
+  const start=match[1]?Number(match[1]):0,end=match[2]?Math.min(Number(match[2]),size-1):size-1;
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>end||start>=size){res.writeHead(416,{'Content-Range':`bytes */${size}`});res.end();return;}
+  res.writeHead(206,{'Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':end-start+1});
+  fs.createReadStream(file,{start,end}).pipe(res);
+}
 function disarm(reason=''){
   if(playback){stop(reason);return;}
   liveEnabled=false;
@@ -38,7 +68,7 @@ function stop(reason=''){
   if(playback)clearInterval(playback.timer);playback=null;randomControls=null;
   const clip=activeClip;activeClip=null;
   if(clip&&oscReady)osc.send('/live/clip/stop',[clip.track,clip.scene]);
-  worker.postMessage({type:'stop'});latest.running=false;disarm(reason);take?.close();take=null;broadcast();
+  worker.postMessage({type:'stop'});latest.running=false;controlMemory=[];lastControlTime=null;disarm(reason);take?.close();take=null;broadcast();
 }
 osc.on('message',m=>{
   if(m.address==='/live/device/get/parameter/value'&&m.args.length===4){const key=m.args.slice(0,3).join(':');readbacks.set(key,m.args[3]);take?.write('device-readback',{target:key,value:m.args[3]});}
@@ -55,7 +85,11 @@ function ingest(message,precomputed=null){
   const sources=mappings.length?mappings.map(m=>m.feature):DEFAULT_FEATURES;
   let source=featureState.normalized;
   if(!precomputed&&condition==='random'&&randomControls&&message.running){const dt=Math.max(0,message.state.time-lastSimTime);lastSimTime=message.state.time;if(dt>0)randomControls.step(dt);source=randomControls.values;}
-  controls=condition==='fixed'?[.5,.5,.5]:sources.map(name=>source[name]??.5);
+  const targets=condition==='fixed'?[.5,.5,.5]:sources.map(name=>source[name]??.5);
+  const currentTime=Number(message.state.time),resetTime=lastControlTime===null||!Number.isFinite(currentTime)||currentTime<=lastControlTime;
+  const dtMs=resetTime?Infinity:(currentTime-lastControlTime)*1000;
+  controls=targets.map((target,index)=>smoothControl(resetTime?undefined:controlMemory[index],target,dtMs,mappings[index]?.smoothingMs??0));
+  controlMemory=[...controls];lastControlTime=currentTime;
   if(liveEnabled&&message.running){
     if(Date.now()-osc.lastReply>4000){connected=false;disarm('Ableton connection lost; output stopped.');}
     else for(let i=0;i<mappings.length;i++){
@@ -122,10 +156,13 @@ async function setMappings(specs){
     if(!p||p.quantized||p.max<=p.min)throw new Error('Select an available continuous parameter.');
     const key=[s.track,s.device,s.parameter].join(':');if(seen.has(key))throw new Error('Each control must target a different parameter.');seen.add(key);
     const feature=s.feature??DEFAULT_FEATURES[result.length];if(!FEATURE_NAMES.includes(feature))throw new Error('Select an available neural feature.');
-    const mapping={track:s.track,device:s.device,parameter:s.parameter,name:p.name,deviceName:device.name,feature,min:p.min,max:p.max,low:s.low??.15,high:s.high??.75};
+    const smoothingMs=s.smoothingMs??defaultSmoothing[feature]??500;
+    if(!Number.isFinite(smoothingMs)||smoothingMs<0||smoothingMs>5000)throw new Error('Smoothing must be between 0 and 5000 ms.');
+    const curve=s.curve??'smooth';
+    const mapping={track:s.track,device:s.device,parameter:s.parameter,name:p.name,deviceName:device.name,feature,min:p.min,max:p.max,low:s.low??.15,high:s.high??.75,smoothingMs,curve};
     parameterValue(.5,mapping);result.push(mapping);
   }
-  mappings=result;fs.mkdirSync(path.dirname(configFile),{recursive:true});fs.writeFileSync(configFile,JSON.stringify({mappings},null,2));return {mappings};
+  mappings=result;controlMemory=[];lastControlTime=null;fs.mkdirSync(path.dirname(configFile),{recursive:true});fs.writeFileSync(configFile,JSON.stringify({mappings},null,2));return {mappings};
 }
 function checkCondition(value){const selected=value??'circuit';if(!CONDITIONS.includes(selected))throw new Error('Unsupported condition.');return selected;}
 function checkStyle(value){const selected=value??'scored';if(!STYLES.includes(selected))throw new Error('Unsupported style.');return selected;}
@@ -155,7 +192,7 @@ async function prepareNeuralLoop({condition:requested,seed,style:requestedStyle,
   if(!notesMatch(composition.notes,saved))throw new Error('Live note readback differs from the rendered notes. The new clip was left for inspection; generate again.');
   const savedFile=path.join('takes',`neural-composition-${stamp}.json`);
   const onsetList=composition.onsetList??composition.onsets;
-  neuralClip={track,scene,name,seed:composition.seed,condition:composition.condition,style:composition.style,tempo:composition.tempo,numerator,denominator,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:composition.notes.length,drive:composition.drive,turn:composition.turn,onsets:onsetList.length,statistics:composition.statistics,chords:composition.chordEvents.map(e=>({startBeat:e.startBeat,endBeat:e.endBeat,degree:e.degree,inversion:e.inversion})),file:savedFile};
+  neuralClip={track,scene,name,seed:composition.seed,condition:composition.condition,style:composition.style,profile:composition.profile??null,tempo:composition.tempo,numerator,denominator,bars:composition.bars,lengthBeats:composition.lengthBeats,durationSeconds:composition.durationSeconds,key:composition.key,notes:composition.notes.length,drive:composition.drive,turn:composition.turn,onsets:onsetList.length,statistics:composition.statistics,chords:composition.chordEvents.map(e=>({startBeat:e.startBeat,endBeat:e.endBeat,phase:e.phase??null,id:e.id??null,name:e.name??null,degree:e.degree,inversion:e.inversion,tension:e.tension??null,fifthVoice:!!e.fifthVoice})),file:savedFile};
   neuralTimeline=composition.timeline;neuralNotes=composition.notes;
   fs.mkdirSync(path.join(root,'takes'),{recursive:true});fs.writeFileSync(path.join(root,savedFile),JSON.stringify({...neuralClip,noteCount:neuralClip.notes,restoredFrom:file??null,method:composition.method,barsTrace:composition.barsTrace,chordEvents:composition.chordEvents,onsetList,notes:composition.notes,timeline:composition.timeline},null,2));
   const stimulus={drive:composition.drive,turn:composition.turn};latest.state={...latest.state,...stimulus};worker.postMessage({type:'stimulus',value:stimulus});lastError='';
@@ -278,9 +315,13 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,`http://${host}:${port}`);
   try{
     if(req.method==='GET'&&url.pathname==='/events'){res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});clients.add(res);res.write('data: '+JSON.stringify(status())+'\n\n');req.on('close',()=>clients.delete(res));return;}
-    if(req.method==='GET'&&url.pathname==='/api/info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({model:modelInfo,geometry,inventory,status:status()}));return;}
+    if(req.method==='GET'&&url.pathname==='/api/info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({model:modelInfo,roleIndices,geometry,inventory,status:status()}));return;}
     if(req.method==='GET'&&url.pathname==='/api/compositions'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(listCompositions(path.join(root,'takes'))));return;}
     if(req.method==='GET'&&url.pathname==='/api/performance'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({clip:neuralClip,notes:neuralNotes??[]}));return;}
+    if(req.method==='GET'&&url.pathname==='/api/replay'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');res.end(JSON.stringify(replayPayload()));return;}
+    if(req.method==='GET'&&url.pathname==='/media/neural-take.mp4'){serveMedia(req,res,replayVideoFile,'video/mp4');return;}
+    if(req.method==='GET'&&url.pathname==='/media/neural-take-poster.png'){serveMedia(req,res,replayPosterFile,'image/png');return;}
+    if(req.method==='GET'&&url.pathname==='/media/blender-motion-preview.gif'){serveMedia(req,res,fs.existsSync(replayBoundGifFile)?replayBoundGifFile:replayMotionGifFile,'image/gif');return;}
     // Panel files: any plain top-level file in ui/. no-cache makes the browser re-check after an update,
     // so a new module never runs against an old copy of another.
     const uiFile=req.method==='GET'?resolveUiFile(root,url.pathname):null;

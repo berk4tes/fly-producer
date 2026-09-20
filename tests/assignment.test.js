@@ -43,6 +43,18 @@ test('a reachable chord gets one distinct leg per note, up to six',()=>{
   }
 });
 
+test('a neural winner uses its matching physical leg when that leg is reachable and free',()=>{
+  const envelope=Object.fromEntries(LEGS.map(leg=>[leg,{x:[-20,20],y:[-20,20],foot:[0,0]}]));
+  const notes=[
+    {pitch:60,start:1,duration:.4,velocity:90,source:'melody',winner:'RH'},
+    {pitch:62,start:1,duration:.4,velocity:80,source:'melody',winner:'RH'}
+  ];
+  const keyboard=createKeyboard3d(notes),plan=planBody(notes,tempo,keyboard);
+  const result=assignLegs(notes,tempo,keyboard,plan,{envelope});
+  assert.equal(result.legs[0].leg,'rh','the first event keeps the neural channel identity');
+  assert.ok(result.legs[1].leg&&result.legs[1].leg!=='rh','a busy winner falls back to another reachable leg');
+});
+
 test('a note no leg can reach is marked no-leg, never handed to a wrong leg',()=>{
   // Four octaves apart at the same instant: the body centres between them and neither is reachable.
   const notes=[{pitch:36,start:1,duration:1,velocity:80},{pitch:95,start:1,duration:1,velocity:80}];
@@ -79,6 +91,10 @@ test('assignment and body plan are deterministic and the body never exceeds its 
   const a=prepare(notes),b=prepare(notes);
   assert.deepEqual(a.result,b.result);assert.deepEqual(a.plan,b.plan);
   for(let k=1;k<a.plan.y.length;k++)assert.ok(Math.abs(a.plan.y[k]-a.plan.y[k-1])<=BODY.maxSpeed*BODY.dt+1e-9,`step ${k} too fast`);
+  for(let k=2;k<a.plan.y.length;k++){
+    const previous=(a.plan.y[k-1]-a.plan.y[k-2])/BODY.dt,current=(a.plan.y[k]-a.plan.y[k-1])/BODY.dt;
+    assert.ok(Math.abs(current-previous)<=BODY.maxAccel*BODY.dt+1e-8,`step ${k} accelerates too sharply`);
+  }
   assert.ok(Math.abs(a.plan.minY)<=a.keyboard.width/2&&Math.abs(a.plan.maxY)<=a.keyboard.width/2,'body stays over the keyboard');
   assert.equal(evalBody(a.plan,-1),a.plan.y[0]);assert.equal(evalBody(a.plan,1e9),a.plan.y[a.plan.y.length-1]);
 });

@@ -14,6 +14,7 @@ test('vendor path resolver only yields files inside ui/vendor with allowed types
   assert.equal(model.file,path.join(vendor,'neuromechfly','model.json'));assert.equal(model.type,'application/json');
   assert.equal(resolveVendorFile(root,'/vendor/three/three.module.js').type,'text/javascript');
   assert.equal(resolveVendorFile(root,'/vendor/neuromechfly/meshes/c_thorax.stl').type,'model/stl');
+  assert.equal(resolveVendorFile(root,'/vendor/fly-studio/fly-studio-neural-take-v01.glb').type,'model/gltf-binary');
   assert.equal(resolveVendorFile(root,'/vendor/SOURCE.md').type,'text/markdown; charset=utf-8');
   assert.equal(resolveVendorFile(root,'/vendor/neuromechfly/meshes/c%5fthorax.stl').file,path.join(vendor,'neuromechfly','meshes','c_thorax.stl'));
   const refused=['/vendor/../package.json','/vendor/neuromechfly/../../package.json','/vendor/%2e%2e/package.json','/vendor/neuromechfly/%2e%2e/%2e%2e/src/server.js',
@@ -58,9 +59,14 @@ test('the running server serves vendor files and answers traversal with 404, not
     assert.equal(response.status,200);assert.match(response.type,/application\/json/);assert.equal(JSON.parse(response.body.toString()).root,'c_thorax');
     response=await rawGet(port,'/vendor/three/three.module.js');
     assert.equal(response.status,200);assert.match(response.type,/text\/javascript/);
+    response=await rawGet(port,'/vendor/three/GLTFLoader.js');
+    assert.equal(response.status,200);assert.match(response.type,/text\/javascript/);assert.match(response.body.toString(),/class GLTFLoader/);
     response=await rawGet(port,'/vendor/neuromechfly/meshes/c_thorax.stl');
     assert.equal(response.status,200);assert.equal(response.type,'model/stl');assert.equal(response.body.readUInt32LE(80)*50+84,response.body.length);
+    response=await rawGet(port,'/vendor/fly-studio/fly-studio-neural-take-v01.glb');
+    assert.equal(response.status,200);assert.equal(response.type,'model/gltf-binary');assert.equal(response.body.subarray(0,4).toString(),'glTF');
     response=await rawGet(port,'/scene3d.js');assert.equal(response.status,200);
+    response=await rawGet(port,'/blender3d.js');assert.equal(response.status,200);assert.match(response.body.toString(),/createBlenderStudio/);
     response=await rawGet(port,'/legmotion.js');assert.equal(response.status,200);assert.match(response.type,/text\/javascript/);
     response=await rawGet(port,'/app.js');assert.equal(response.status,200);
     response=await rawGet(port,'/');assert.equal(response.status,200);assert.match(response.type,/text\/html/);

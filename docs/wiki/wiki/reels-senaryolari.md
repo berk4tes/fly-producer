@@ -51,6 +51,22 @@ Koşul: aynı MIDI, synth ve kontrol aralığında; benzer değişim hızı ve s
 
 Tercih henüz oluşmadıysa cümle uydurma: “I'm not sure yet. Which would you keep?” kullan. Birden fazla denemeden seçilmiş en iyi örnekleri gösteriyorsan caption'da seçim yöntemini belirt. Rastgele kontrolü kötü göstermek için aşırı aralıklar kullanma.
 
+## Animasyon hikâyesi: piyano → bilgisayar → yeni synth
+
+Koşul: ekranda görülen preset/synth değişimi gerçekten Ableton'da kullanılan sesi değiştirmeli. Yürüme ve cihaz kullanma hareketleri hazırlanmış Blender animasyonları olabilir; karar olayı uygulama kaydından gelmelidir.
+
+| Süre | Görüntü | İzleyicinin anlayacağı neden |
+|---|---|---|
+| 0–4 sn | Sinek piyanoda kısa motifi çalar | Başlangıç sesi ve karakter hemen görünür |
+| 4–7 sn | Son nota uzarken sinek durup bilgisayara bakar; aktivite göstergesi değişir | Sistem sonucu değerlendiriyor |
+| 7–12 sn | Sinek masaya yürür, ekranda iki veya üç büyük synth/preset seçeneği görünür | Seçenekler somut ve okunur |
+| 12–15 sn | Bir seçeneğe dokunur; seçilen kart parlar ve Ableton olayı gerçekleşir | Karar ile gerçek ses değişimi bağlanır |
+| 15–23 sn | Piyanoya döner ve aynı motifi yeni sesle çalar | Önce/sonra farkı tek değişkenle duyulur |
+| 23–27 sn | Kısa split-screen veya A/B tekrar | İzleyici farkı tekrar duyar |
+| 27–30 sn | “Which synth should it try next?” | Sonraki seçim için yorum çağrısı |
+
+İlk sürüm kural tabanlıysa voice-over “I gave it a rule: if the reward drops, change the synth.” der. Gerçek seçim ağırlıkları birden çok denemede ödülle güncellendiğinde “it learned which synth to choose” anlatısına geçilebilir.
+
 ## Gerçek sorun çıktığında: The knob that ruined the sound
 
 Koşul: gerçekten ses bozulan veya kullanışsız hâle gelen kayıt bulunmalı. Hata çıkmadıysa bu bölüm çekilmez.
@@ -69,6 +85,6 @@ Oturum başlamadan 15–30 saniye “Bugün neyi deniyorum, ne olmasını bekliy
 
 ## Görsel plan
 
-1080×1920 son kadraj önerisi. Telefon arayüzünün alt ve sağ kaplamalarından uzak, merkezde büyük ses kontrolleri; üstte kısa hook; gerekirse küçük yüz görüntüsü. Ana öğeleri nihai uygulama önizlemesinde kontrol et; tek evrensel güvenli alan pikseli varsayma.
+Reels tesliminde 1080×1920 kullanılabilir fakat Blender sahnesi ve ana kamera baştan bu orana kilitlenmez. Daha geniş bir master render al; telefon arayüzünün kaplamalarından uzak kalacak şekilde dikey kadrajı editte seç. Sinek, enstrüman ve bilgisayar gibi ana öğeleri merkezdeki kırpılabilir bölgede tut; tek evrensel güvenli alan pikseli varsayma.
 
 Her 3B çekimin rolü belli olsun: anatomik referans mı, canlı simülasyon mu, kaydedilmiş veriden tekrar oynatma mı? “Activity replay” etiketi, sonradan farklı kamera açısıyla çizilen gerçek deney verisinde kullanılabilir. Renkler ve parlamalar gerçek kontrol olaylarıyla aynı zaman çizgisini izlesin.

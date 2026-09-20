@@ -15,9 +15,9 @@ test('adaptive outputs remain bounded and deterministic',()=>{
   assert.equal(changedEnough(.5,.501),false);assert.equal(changedEnough(.5,.51),true);
 });
 
-test('neural composition is repeatable, bounded and 20–30 seconds',()=>{
+test('neural composition is repeatable, bounded and exactly eight scored bars',()=>{
   const a=generateNeuralComposition(),b=generateNeuralComposition();assert.deepEqual(a,b);
-  assert.ok(a.durationSeconds>=20&&a.durationSeconds<=30);assert.ok(a.notes.length>60);
+  assert.equal(a.bars,8);assert.equal(a.lengthBeats,32);assert.ok(Math.abs(a.durationSeconds-32*60/104)<1e-9);assert.ok(a.notes.length>20);
   assert.ok(a.notes.every(n=>Number.isInteger(n.pitch)&&n.pitch>=0&&n.pitch<=127&&n.start>=0&&n.start<a.lengthBeats&&n.duration>0&&n.velocity>=1&&n.velocity<=127));
   assert.notDeepEqual(a.notes,generateNeuralComposition({drive:.2}).notes);
 });
