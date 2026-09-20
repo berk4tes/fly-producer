@@ -5,7 +5,10 @@ Başka bir AI veya yeni sohbet devralacaksa önce
 Bu dosya, güncel Dark Neural müzik sistemi, eski/yeni Blender take ayrımı,
 Serum-Rack planı ve bugünkü kesin iş sırasını tek yerde toplar.
 
-Neural Free Run Windows Live setinde doğrulandı. Apple Silicon macOS kurulum yolu kod ve belgelerde hazırlandı; gerçek Mac Live geri okuması henüz yapılmadı. Sıradaki oturum önce Mac kabul testi, ardından nota zamanlamasına bağlı görsel ve ilk yaratıcı kayıttır.
+Neural Free Run hem Windows hem Apple Silicon Mac Live setinde doğrulandı. Mac'te
+Live 12.2 bağlantısı, üç Operator parametresinin geri okuması ve sekiz ölçülük
+Dark Neural tek turu geçti. Sıradaki oturum nihai synth sesini seçmek, kabul
+edilen take'i görsele bağlamak ve ilk yaratıcı kaydı almaktır.
 
 ## Aktif ilk-Reel planı
 
@@ -31,8 +34,8 @@ değildir. Daha sonraki aşamada farklı seed/take adaylarını insan tanımlı 
 plasticity eklenmedikçe biyolojik öğrenme veya dopamin öğrenmesi olarak
 sunulmayacak.
 
-- [ ] Mac'te Node, AbletonOSC ve Operator setini kur; `npm test`, `npm run doctor` ve uygulama kapalıyken `npm run live-test` çalıştır.
-- [ ] Panelde üç Operator mapping testinin PASS olduğunu ve bir Neural Free Run klibinin tek tur tamamlandığını doğrula.
+- [x] Mac'te Node, AbletonOSC ve Operator setini kur; `npm test`, `npm run doctor` ve `npm run live-test` çalıştır.
+- [x] Üç Operator mapping testinin PASS olduğunu ve bir Dark Neural klibinin tek tur tamamlandığını doğrula.
 
 - [ ] OBS'de 30 saniyelik ekran + ses kaydı alıp geri dinle. Realtek ASIO çıkışının yakalandığını varsayma.
 - [ ] Aynı seed ve ayarlarla circuit/shuffled/random denemelerini kaydet. Ses için Live Resampling/WAV kullan.
@@ -48,9 +51,9 @@ sunulmayacak.
 ## İlk Reel için kalan kabul işleri
 
 - [x] Sekiz ölçülük `dark-neural-v1` profilini ekle: 104 BPM önerisi, dört görünür akor sesi, nöral tension geçişleri, velocity sınırları ve yumuşatılmış otomasyon.
-- [ ] Live'da Circuit + Dark Neural + seed 1337 klibinin 32 beat sonunda loop etmeden durduğunu ve MIDI'nin çalmadan önce göründüğünü doğrula.
+- [x] Live'da Circuit + Dark Neural + seed 1337 klibinin 32 beat sonunda loop etmeden durduğunu ve MIDI'nin çalmadan önce göründüğünü doğrula.
 - [ ] Serum'u Ableton Instrument Rack içine al; `NEURAL TIMBRE`, `NEURAL MOTION`, `NEURAL SPACE` makrolarını oluşturup dark pad + yumuşak transient sesini kullanıcıyla seç.
-- [ ] Üç neural otomasyon aralığını kulakla güvenli hâle getir; mevcut kişisel Operator mapping'ini sessizce ezme.
+- [x] Üç neural otomasyonu dar ve yumuşatılmış Operator aralıklarıyla teknik yazma/geri okuma testinden geçir. Nihai synth için kulakla kabul ayrıca yapılacak.
 - [ ] Kabul edilen Dark Neural take'i yeni Blender pose/GLB cache'e aktar; eski 24 saniyelik baked sahneyi yeni take gibi gösterme.
 - [ ] Firefox'u ve uygulamayı yeniden başlatıp yaklaşık 18,46 saniyelik turda sahne ile activity panelinin kullanıcı ekranında takılmadığını doğrula.
 - [ ] İlk 3–4 saniye yalnız sinek; ardından insan yapımı drum, sub ve atmosfer katmanlarının girdiği Ableton düzenlemesini tamamla.

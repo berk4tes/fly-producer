@@ -197,3 +197,17 @@ synth yolu Serum'u Ableton Instrument Rack içindeki üç sabit makroya bağlama
 olarak seçildi: Neural Timbre, Neural Motion ve Neural Space. Preset ve macro
 derinlikleri kullanıcıyla gerçek dinleme sırasında kabul edilecek; mevcut kişisel
 Operator config dosyası otomatik ezilmeyecek.
+
+## 2026-09-20 — Apple Silicon Live kabulü
+
+Push sonrasında gerçek Mac Live 12.2 kabulü tamamlandı. Live 104 BPM, 4/4 ve D
+minor olarak ayarlandı; yerleşik Operator `Analog Slow Sweep Pad` ile Circuit +
+Dark Neural + seed 1337 klibi üretildi. Klip 54 MIDI notası içerdi, Live'dan tam
+geri okundu ve 32 beat sonunda loop etmeden durdu. Energy → Osc-B Level,
+left/right → Filter Freq ve hind/front → Filter Res eşlemelerinin yazma/geri
+okuma testleri geçti; değerler tur sonunda geri yüklendi.
+
+Set yerel ve Git dışında `ableton/EXP-001 Project/Fly Producer Reel 001
+Project/Fly Producer Reel 001.als` konumuna kaydedildi. Live'ın Plug-Ins listesi
+boştu; Serum bu Mac'te kurulu veya taranmış görünmedi. Bu nedenle Operator testi
+teknik uçtan uca kabul sayılır, nihai Reel tını kabulü sayılmaz.

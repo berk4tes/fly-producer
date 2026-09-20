@@ -119,15 +119,27 @@ yapılacak; ajanın “iyi duyuluyor” varsayması kabul değildir.
 - `npm run doctor`: Node 24.14.1, darwin arm64, local config, AbletonOSC ve
   assetler bulundu.
 - Dark Neural kod/test doğrulaması tamamlandı.
-- Yeni Dark Neural + Serum ses kabulü henüz yapılmadı.
+- Gerçek Mac Live kabulü tamamlandı: Ableton Live 12.2 bağlandı; Circuit + Dark
+  Neural + seed 1337 klibi 104 BPM / 4/4'te 54 MIDI notasıyla Live'a yazıldı,
+  geri okundu, çaldı ve 32 beat sonunda loop etmeden durdu.
+- `Analog Slow Sweep Pad` adlı yerleşik Operator preset'iyle energy → Osc-B
+  Level, left/right → Filter Freq ve hind/front → Filter Res eşlemelerinin üçü de
+  yazma/geri okuma testinden geçti. Bu yalnız teknik kabul sesidir; nihai tını
+  kabulü değildir.
+- Bu Mac'te Live'ın Plug-Ins listesi boş göründü; Serum kurulu veya taranmış
+  değil. Yeni Dark Neural + Serum ses kabulü henüz yapılmadı.
+- Yerel Live seti Git dışında
+  `ableton/EXP-001 Project/Fly Producer Reel 001 Project/Fly Producer Reel 001.als`
+  konumuna kaydedildi.
 - Yeni Dark Neural take ana Blender GLB'ye henüz bake edilmedi.
 - İlk Reel OBS/WAV kaydı henüz alınmadı.
 
 ## Bugünkü hedef sırası — değiştirme
 
-1. Live'ı 104 BPM / 4/4 yap; önce Operator ile Circuit + Dark Neural + seed 1337
-   tek turunu üret, MIDI piano roll ve sekizinci ölçüde durmayı doğrula.
-2. Serum + Instrument Rack + üç neural macro kur. Preset/tınıyı kullanıcıyla
+1. **Tamamlandı:** Operator ile Circuit + Dark Neural + seed 1337 tek turu gerçek
+   Mac Live 12.2'de üretildi, geri okundu ve sekizinci ölçüde durdu.
+2. Serum'u lisanslı kurulum mevcut olduğunda Live'a tarat; Instrument Rack + üç
+   neural macro kur. Preset/tınıyı kullanıcıyla
    dinleyerek ayarla; önce güvenli dar aralıklar.
 3. Aynı take'in WAV'ını kaydet ve 18,46 saniyelik müzikal sonucu değerlendir.
    Gerekirse yalnız müzik/parametre aralıklarını küçük adımlarla düzelt.
@@ -145,10 +157,12 @@ dosyanın tamamını da mesaja ekle.
 > yapmadan `AGENTS.md`, `docs/AI-HANDOFF-2026-09-20.md`, `README.md`,
 > `docs/NEXT-SESSION.md`, `docs/wiki/wiki/index.md`, `docs/wiki/wiki/kararlar.md`
 > ve `docs/wiki/wiki/log.md` dosyalarını tamamen oku; ardından `git status
-> --short` ve `npm test` çalıştır. Çalışma ağacı kasıtlı olarak kirli: mevcut
-> değişiklikleri silme, reset/checkout/cleanup yapma. Bugünkü tek hedef ilk Reel'i
+> --short` ve `npm test` çalıştır. Çalışma ağacı kirliyse mevcut kullanıcı
+> değişikliklerini silme, reset/checkout/cleanup yapma. Bugünkü tek hedef ilk Reel'i
 > çıkaracak kadar hızlı ilerlemek. Önce 104 BPM, 4/4, 8 ölçülük Circuit + Dark
-> Neural + seed 1337 take'ini gerçek Ableton'da doğrula; sonra Serum'u Ableton
+> Neural + seed 1337 take'inin gerçek Mac Ableton 12.2 kabulünün tamamlandığını
+> devir notundan doğrula; yeniden kurmak yerine kayıtlı seti aç. Sonra kullanıcıda
+> lisanslı Serum kurulumu varsa Serum'u Ableton
 > Instrument Rack içindeki üç macro üzerinden bağla ve kullanıcıyla dinleyerek
 > dark/melancholic pad'i ayarla. Kabul edilen take'ten sonra yeni müziği Blender
 > GLB animasyonuna bake et; eski 24 saniyelik GLB'yi yeni müzikle eşleşiyor gibi
